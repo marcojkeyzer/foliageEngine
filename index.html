@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foliage — Procedural Tree Renderer</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; }
+    #app { position: fixed; inset: 0; }
+    canvas { display: block; }
+
+    #title {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      color: #e8eef2;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      pointer-events: none;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.55);
+      user-select: none;
+    }
+    #title h1 { font-size: 26px; font-weight: 400; letter-spacing: 0.06em; }
+    #title p {
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 11px;
+      opacity: 0.65;
+      margin-top: 4px;
+      letter-spacing: 0.08em;
+    }
+
+    #hint {
+      position: fixed;
+      bottom: 16px;
+      left: 24px;
+      color: #e8eef2;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 11px;
+      opacity: 0.5;
+      pointer-events: none;
+      user-select: none;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+    }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      background: #0d1117;
+      color: #9fb4c0;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      z-index: 50;
+      transition: opacity 0.5s ease;
+    }
+    #loading.hidden { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 2px solid rgba(159,180,192,0.2);
+      border-top-color: #9fb4c0;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* lil-gui theming */
+    .lil-gui {
+      --background-color: rgba(16, 22, 28, 0.82);
+      --text-color: #d8e2e8;
+      --title-background-color: rgba(16, 22, 28, 0.9);
+      --title-text-color: #e8eef2;
+      --widget-color: rgba(255,255,255,0.08);
+      --hover-color: rgba(255,255,255,0.14);
+      --focus-color: rgba(255,255,255,0.18);
+      --number-color: #8fd0a8;
+      --string-color: #8fd0a8;
+      backdrop-filter: blur(10px);
+      border-radius: 10px !important;
+      overflow: hidden;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace !important;
+      font-size: 11px !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="title">
+    <h1>Foliage</h1>
+    <p>procedural tree · realtime</p>
+  </div>
+
+  <div id="hint">drag to orbit · scroll to zoom · right-drag to pan</div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div>growing tree…</div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
