@@ -1,4 +1,5 @@
 node_modules
 dist
+dist-stable
 .DS_Store
 *.local

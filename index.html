@@ -30,6 +30,25 @@
       letter-spacing: 0.08em;
     }
 
+    #perf-overlay {
+      position: fixed;
+      top: 82px;
+      left: 24px;
+      color: #e8eef2;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.55;
+      letter-spacing: 0.03em;
+      white-space: pre-line;
+      opacity: 0.82;
+      padding: 6px 8px;
+      border-radius: 5px;
+      background: rgba(13, 17, 23, 0.38);
+      pointer-events: none;
+      user-select: none;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.65);
+    }
+
     #hint {
       position: fixed;
       bottom: 16px;
@@ -42,6 +61,21 @@
       user-select: none;
       text-shadow: 0 1px 6px rgba(0,0,0,0.6);
     }
+
+    #capture-status {
+      position: fixed;
+      left: 24px;
+      bottom: 42px;
+      color: #e8eef2;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+    }
+    #capture-status.visible { opacity: 0.72; }
 
     #loading {
       position: fixed;
@@ -96,12 +130,15 @@
     <p>procedural tree · realtime</p>
   </div>
 
-  <div id="hint">drag to orbit · scroll to zoom · right-drag to pan</div>
+  <div id="perf-overlay"></div>
+  <div id="hint">drag orbit/look · C camera mode · WASD fly · Space/Ctrl up/down · Shift boost</div>
+  <div id="capture-status"></div>
 
   <div id="loading">
     <div class="spinner"></div>
-    <div>growing tree…</div>
+    <div id="loading-text">growing tree…</div>
   </div>
+  <input id="asset-import" type="file" accept=".zip,application/zip" style="display: none" />
 
   <script type="module" src="/src/main.js"></script>
 </body>

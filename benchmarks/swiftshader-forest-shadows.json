@@ -1,0 +1,81 @@
+{
+  "timestamp": "2026-12-19T19:18:07.641Z",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "camera": {
+    "position": [
+      82,
+      58.00000000000001,
+      104.99999999999999
+    ],
+    "target": [
+      0,
+      5,
+      0
+    ]
+  },
+  "shadows": true,
+  "settings": {
+    "captureSize": 64,
+    "captureViews": 8,
+    "shadowCaptureSize": 256
+  },
+  "capture": {
+    "mb": 4.375,
+    "bytes": 4587520,
+    "views": 135,
+    "assets": 5
+  },
+  "captureSeconds": 146.91870000076295,
+  "modes": {
+    "raw": {
+      "fps": 0.19765677890120623,
+      "frameMs": 5059.27499961853,
+      "drawCalls": 252,
+      "triangles": 6941020,
+      "frames": 4,
+      "elapsedMs": 20237.09999847412,
+      "lod": {
+        "hero": "raw",
+        "fullTrees": 72,
+        "treeCards": 0,
+        "groveCards": 0,
+        "representedTrees": 73,
+        "capturedAssets": 5
+      }
+    },
+    "impostor": {
+      "fps": 4.909782749010434,
+      "frameMs": 203.6749997138977,
+      "drawCalls": 12,
+      "triangles": 1092,
+      "frames": 4,
+      "elapsedMs": 814.6999988555908,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 7,
+        "groveCards": 6,
+        "representedTrees": 73,
+        "capturedAssets": 5
+      }
+    },
+    "auto": {
+      "fps": 5.182689821137703,
+      "frameMs": 192.94999980926514,
+      "drawCalls": 12,
+      "triangles": 1144,
+      "frames": 4,
+      "elapsedMs": 771.7999992370605,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 21,
+        "groveCards": 5,
+        "representedTrees": 73,
+        "capturedAssets": 5
+      }
+    }
+  },
+  "speedup": 24.83994111562683,
+  "frameTimeReduction": 0.9597422556138469
+}
