@@ -43,8 +43,8 @@ try {
     });
     return { capture, total };
   });
-  result.pass = result.capture.rejected && result.capture.message.includes('capture budget')
-    && result.total.rejected && result.total.message.includes('total budget');
+  result.pass = result.capture.rejected && /capture budget/i.test(result.capture.message)
+    && result.total.rejected && /total budget/i.test(result.total.message);
   writeFileSync('benchmarks/budget-validation.json', JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
   if (!result.pass) throw new Error('Budget validation failed.');

@@ -11,8 +11,14 @@ import { LookControls } from './lookControls.js';
 import {
   exportForestPackage, readForestPackage, readCapturePixels, downloadBytes,
 } from './captureStore.js';
-import { measureSceneMemory, MiB } from './memory.js';
+import {
+  measureSceneMemory, normalizeMemoryBudget, resolveMemoryBudgets, MiB,
+} from './memory.js';
 import { detectCompressionSupport } from './textureCompression.js';
+import { formatCaptureError } from './captureDiagnostics.js';
+import { TerrainModule } from './terrain/index.js';
+import { TreeSpawnStream, createVariantParams } from './tree/index.js';
+import { PlayerController } from './player/index.js';
 
 const query = new URLSearchParams(location.search);
 const queryNumber = (key, fallback) => {
@@ -24,7 +30,14 @@ const queryFloat = (key, fallback) => {
   return value !== null && Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
 };
 const initialShadowSize = THREE.MathUtils.clamp(queryNumber('shadowSize', 1024), 512, 4096);
-const initialViewBlend = query.get('viewBlend') === 'blended' ? 'blended' : 'sharp';
+const proceduralWorld = query.get('world') === 'procedural' || query.get('terrain') === '1';
+const playerInitiallyEnabled = query.get('player') === '1'
+  || (proceduralWorld && query.get('player') !== '0');
+const initialViewBlend = query.get('viewBlend') !== null
+  ? (query.get('viewBlend') === 'blended' ? 'blended' : 'sharp')
+  : (proceduralWorld ? 'blended' : 'sharp');
+const antialiasEnabled = query.get('msaa') !== '0';
+const memoryUiMaximum = Math.max(4096, queryNumber('memoryUiMax', 16384));
 
 /* ============================================================
    Renderer / scene / camera
@@ -38,7 +51,7 @@ const context = canvas.getContext('webgl2', {
   alpha: false,
   depth: true,
   stencil: false,
-  antialias: true,
+  antialias: antialiasEnabled,
   premultipliedAlpha: true,
   preserveDrawingBuffer: false,
   powerPreference: 'high-performance',
@@ -46,7 +59,7 @@ const context = canvas.getContext('webgl2', {
 });
 if (!context) throw new Error('Foliage requires a WebGL2 context.');
 const renderer = new THREE.WebGLRenderer({
-  canvas, context, antialias: true, powerPreference: 'high-performance',
+  canvas, context, antialias: antialiasEnabled, powerPreference: 'high-performance',
 });
 renderer.info.autoReset = false; // manual reset includes color + shadow passes
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -66,7 +79,9 @@ scene.fog = forestEnabled
   ? new THREE.Fog(0xb8d0e6, 60, 360)
   : new THREE.Fog(0xb8d0e6, 45, 130);
 
-const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(
+  40, window.innerWidth / window.innerHeight, 0.1, proceduralWorld ? 1800 : 1000
+);
 camera.position.set(11, 7, 13);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -174,18 +189,40 @@ function updateSun(elevation, azimuth) {
 }
 
 /* ============================================================
-   Ground
+   Ground / independent procedural terrain module
    ============================================================ */
-const groundTex = createGroundTexture(512, 7);
-const groundRadius = forestEnabled ? 600 : 110;
-groundTex.repeat.set(forestEnabled ? 140 : 26, forestEnabled ? 140 : 26);
-const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(groundRadius, 80),
-  new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1.0, metalness: 0.0 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
+const terrain = proceduralWorld ? new TerrainModule({
+  scene,
+  seed: queryNumber('seed', 7),
+  chunkSize: queryNumber('terrainChunkSize', 120),
+  segments: queryNumber('terrainSegments', 12),
+  viewDistance: queryNumber('terrainChunks', 4),
+  textureSize: queryNumber('terrainTextureSize', 128),
+  heightOptions: {
+    amplitude: queryFloat('terrainAmplitude', 32),
+    scale: queryFloat('terrainScale', 240),
+    baseHeight: queryFloat('terrainBaseHeight', 0),
+  },
+}) : null;
+terrain?.update(camera.position, true);
+if (terrain) {
+  camera.position.y += terrain.getHeight(camera.position.x, camera.position.z);
+  controls.target.y += terrain.getHeight(0, 0);
+}
+
+let ground = null;
+if (!proceduralWorld) {
+  const groundTex = createGroundTexture(512, 7);
+  const groundRadius = forestEnabled ? 600 : 110;
+  groundTex.repeat.set(forestEnabled ? 140 : 26, forestEnabled ? 140 : 26);
+  ground = new THREE.Mesh(
+    new THREE.CircleGeometry(groundRadius, 80),
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1.0, metalness: 0.0 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+}
 
 /* ============================================================
    Shared tree parameters and reusable assets
@@ -205,24 +242,36 @@ params.seed = queryNumber('seed', params.seed);
 params.maxDepth = queryNumber('depth', params.maxDepth);
 params.leavesPerTip = queryNumber('leaves', params.leavesPerTip);
 
+function treeParamsForVariant(index) {
+  if (proceduralWorld) return createVariantParams(params, index);
+  return {
+    ...params,
+    seed: params.seed + index * 101,
+    bakedYaw: index === 0 ? 0 : (index / forestSettings.variants) * Math.PI * 2,
+  };
+}
+
 const forestSettings = {
   enabled: forestEnabled,
-  variants: queryNumber('variants', 2),
+  variants: queryNumber('variants', proceduralWorld ? 10 : 2),
   trees: queryNumber('trees', 14),
   groves: queryNumber('groves', 18),
   horizonDensity: query.get('horizon') !== null ? Number.parseFloat(query.get('horizon')) : 1,
-  horizonRadius: queryNumber('horizonRadius', 450),
+  horizonRadius: queryNumber('horizonRadius', proceduralWorld ? 480 : 450),
   fogNear: queryNumber('fogNear', 60),
   fogFar: queryNumber('fogFar', 600),
   fogAmount: query.get('fogAmount') !== null ? Number.parseFloat(query.get('fogAmount')) : 1,
   density: 1.0,
-  maxFull: 4,
-  captureSize: queryNumber('capture', 64),
-  captureViews: queryNumber('views', 8),
-  capturePitchStep: query.get('pitch') !== null ? Number.parseFloat(query.get('pitch')) : 45,
-  memoryBudgetMiB: THREE.MathUtils.clamp(queryNumber('memoryBudget', 1536), 128, 1536),
-  totalMemoryBudgetMiB: THREE.MathUtils.clamp(queryNumber('memoryTotalBudget', 2048), 256, 2048),
-  captureAlphaTest: query.get('captureAlpha') !== null ? Number.parseFloat(query.get('captureAlpha')) : 0.18,
+  maxFull: queryNumber('maxFull', proceduralWorld ? 0 : 4),
+  impostorOnly: proceduralWorld && query.get('impostorOnly') !== '0',
+  captureSize: queryNumber('capture', proceduralWorld ? 128 : 64),
+  captureViews: queryNumber('views', proceduralWorld ? 12 : 8),
+  capturePitchStep: query.get('pitch') !== null
+    ? Number.parseFloat(query.get('pitch')) : (proceduralWorld ? 30 : 45),
+  memoryBudgetMiB: normalizeMemoryBudget(query.get('memoryBudget'), 1536),
+  totalMemoryBudgetMiB: normalizeMemoryBudget(query.get('memoryTotalBudget'), 2048),
+  captureAlphaTest: query.get('captureAlpha') !== null ? Number.parseFloat(query.get('captureAlpha')) : 0.02,
+  captureStageTimeoutMs: THREE.MathUtils.clamp(queryNumber('captureTimeout', 120000), 1000, 600000),
   lightingMode: query.get('lighting') === 'relit' ? 'relit' : 'baked',
   textureCompression: query.get('compression') === 'off' ? 'off' : 'auto',
   lodBias: 1.0,
@@ -235,6 +284,34 @@ const forestSettings = {
   captureSelfShadows: query.get('captureSelfShadows') !== '0',
   sharpViews: initialViewBlend === 'sharp',
 };
+
+const spawnSettings = {
+  density: queryFloat('spawnDensity', 0.42),
+  spacing: queryFloat('spawnSpacing', 9),
+  viewDistance: THREE.MathUtils.clamp(
+    Math.ceil(forestSettings.horizonRadius / 96), 2, 12
+  ),
+};
+const spawnStream = proceduralWorld ? new TreeSpawnStream({
+  terrain,
+  seed: params.seed,
+  rules: {
+    chunkSize: 96,
+    viewDistance: spawnSettings.viewDistance,
+    spacing: spawnSettings.spacing,
+    baseProbability: spawnSettings.density,
+    clearingRadius: queryFloat('spawnClearing', 15),
+  },
+}) : null;
+spawnStream?.update(camera.position, true);
+let worldSeed = params.seed;
+function syncWorldSeed() {
+  if (!proceduralWorld || worldSeed === params.seed) return;
+  worldSeed = params.seed;
+  terrain.setSeed(worldSeed);
+  spawnStream.setSeed(worldSeed);
+  spawnStream.update(camera.position, true);
+}
 
 function updateFog() {
   if (!forestEnabled) return;
@@ -274,7 +351,7 @@ function disposeHero() {
 }
 
 function frameTree(box) {
-  const center = box.getCenter(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3()).add(heroAsset?.group.position || new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   controls.target.copy(center);
   const fov = (camera.fov * Math.PI) / 180;
@@ -311,9 +388,11 @@ function frameOverlap() {
 }
 
 function buildTree() {
-  heroAsset = createTreeView(params, textures, windUniforms, {
+  const assetParams = proceduralWorld ? createVariantParams(params, 0) : params;
+  heroAsset = createTreeView(assetParams, textures, windUniforms, {
     alphaToCoverage: context.getContextAttributes().antialias,
   });
+  if (terrain) heroAsset.group.position.y = terrain.getHeight(0, 0);
   scene.add(heroAsset.group);
   if (!framed) {
     framed = true;
@@ -333,11 +412,57 @@ function setCaptureStatus(message = '') {
   captureStatus.classList.toggle('visible', !!message);
 }
 
+const diagnosticsPanel = document.getElementById('capture-diagnostics');
+const diagnosticsTitle = document.getElementById('capture-diagnostics-title');
+const diagnosticsDetails = document.getElementById('capture-error-details');
+const diagnosticsFallbacks = document.getElementById('capture-fallbacks');
+let lastCaptureOperation = 'rebuild';
+
+function clearCaptureDiagnostics() {
+  if (!diagnosticsPanel) return;
+  diagnosticsPanel.hidden = true;
+  diagnosticsDetails.textContent = '';
+  diagnosticsFallbacks.textContent = '';
+  diagnosticsTitle.textContent = 'Capture failed — full 3D geometry remains active';
+}
+
+function showCaptureError(error) {
+  if (!diagnosticsPanel) return;
+  diagnosticsPanel.hidden = false;
+  diagnosticsTitle.textContent = 'Capture failed — full 3D geometry remains active';
+  diagnosticsDetails.textContent = formatCaptureError(error);
+  setCaptureStatus('capture failed · full geometry remains active · use Retry capture');
+  if (window.__foliage) window.__foliage.ready = true;
+}
+
+function showCaptureFallback(report) {
+  if (!diagnosticsPanel) return;
+  diagnosticsPanel.hidden = false;
+  if (!diagnosticsDetails.textContent) {
+    diagnosticsTitle.textContent = 'Capture completed with a reported fallback';
+    diagnosticsDetails.textContent = 'The capture remains usable, but its quality/memory characteristics changed:';
+  }
+  const line = `${report.asset} · view ${report.view ?? 'all'} · ${report.stage}\n`
+    + `${report.underlyingError}\nFallback: ${report.fallback}`;
+  diagnosticsFallbacks.textContent = [diagnosticsFallbacks.textContent, line].filter(Boolean).join('\n\n');
+  setCaptureStatus(`capture fallback · ${report.asset} · ${report.stage} · see diagnostics`);
+}
+
+document.getElementById('capture-retry')?.addEventListener('click', () => {
+  clearCaptureDiagnostics();
+  if (lastCaptureOperation === 'placements') requestPlacements();
+  else requestRebuild();
+});
+document.getElementById('capture-dismiss')?.addEventListener('click', clearCaptureDiagnostics);
+
 const performanceMonitor = new PerformanceMonitor();
 const performanceState = {
   fps: 0, frameMs: 0, worstFrameMs: 0, drawCalls: 0, triangles: 0,
   captureMB: 0, captureCpuMB: 0, captureTotalMB: 0, captureBudgetMB: forestSettings.memoryBudgetMiB,
-  sceneMB: 0, transientMB: 0, totalMemoryMB: 0, memoryLimitMB: 2048,
+  sceneMB: 0, transientMB: 0, totalMemoryMB: 0,
+  memoryLimitMB: forestSettings.totalMemoryBudgetMiB,
+  captureCurrentMB: 0, capturePeakMB: 0, capturePlannedPeakMB: 0,
+  totalPeakMB: 0, totalPlannedPeakMB: 0, memoryRejection: '',
   compressionFormat: detectCompressionSupport(renderer)?.id || 'rgba8',
   captureViews: 0, captureSeconds: 0,
   benchmarkMode: 'auto', benchmarkResult: '',
@@ -348,14 +473,26 @@ const forest = new Forest({
   scene, renderer, camera, textures, windUniforms,
   lights: { sun, hemi, fill, ambient },
   settings: forestSettings,
-  onProgress: ({ done, total, label }) => {
-    const percent = total > 1 ? ` · ${Math.round(done / total * 100)}%` : '';
-    setCaptureStatus(`${label}${percent}`);
+  onProgress: ({ done, total, label, asset, view, stage, stageDone, stageTotal }) => {
+    const progressDone = stageDone ?? done;
+    const progressTotal = stageTotal ?? total;
+    const percent = progressTotal > 1 ? ` · ${Math.round(progressDone / progressTotal * 100)}%` : '';
+    const context = asset ? ` · ${asset}` : '';
+    const viewLabel = Number.isInteger(view) ? ` · view ${view}` : '';
+    const stageLabel = stage ? ` · ${stage}` : '';
+    setCaptureStatus(`${label}${context}${viewLabel}${stageLabel}${percent}`);
   },
+  onError: showCaptureError,
+  onFallback: showCaptureFallback,
+  placementProvider: spawnStream,
+  variationFactory: proceduralWorld
+    ? (index, baseParams) => createVariantParams(baseParams, index)
+    : null,
 });
 
 let sceneMemoryCache = null;
 let sceneMemoryScanAt = -Infinity;
+const observedMemoryPeaks = { captureBytes: 0, totalBytes: 0 };
 function getMemorySnapshot(refreshScene = false) {
   const now = performance.now();
   if (refreshScene || !sceneMemoryCache || now - sceneMemoryScanAt > 2000) {
@@ -364,17 +501,42 @@ function getMemorySnapshot(refreshScene = false) {
   }
   const captures = forest.getCaptureMemory();
   const transientBytes = forest.captureStats.transientBytes || 0;
-  const totalBytes = captures.totalBytes + sceneMemoryCache.bytes + transientBytes;
-  const limitMiB = forestSettings.totalMemoryBudgetMiB ?? 2048;
+  const captureBytes = captures.totalBytes + transientBytes;
+  const totalBytes = captureBytes + sceneMemoryCache.bytes;
+  const { captureLimitMiB, totalLimitMiB: limitMiB } = resolveMemoryBudgets(forestSettings);
+  observedMemoryPeaks.captureBytes = Math.max(observedMemoryPeaks.captureBytes, captureBytes);
+  observedMemoryPeaks.totalBytes = Math.max(observedMemoryPeaks.totalBytes, totalBytes);
+  const captureOverBudget = captureBytes > captureLimitMiB * MiB;
+  const totalOverBudget = totalBytes > limitMiB * MiB;
+  const plannedRejection = forest.captureStats.rejectionReason || '';
+  const captureRejection = captureOverBudget
+    ? `Current capture uses ${(captureBytes / MiB).toFixed(1)} MiB, above the ${captureLimitMiB} MiB limit. Raise the limit or rebake with a smaller preset.`
+    : plannedRejection.startsWith('Capture budget') ? plannedRejection : '';
+  const totalRejection = totalOverBudget
+    ? `Current total uses ${(totalBytes / MiB).toFixed(1)} MiB, above the ${limitMiB} MiB limit. Raise the limit or reduce scene/capture quality.`
+    : plannedRejection.startsWith('Total budget') ? plannedRejection : '';
   return {
     captures,
     scene: sceneMemoryCache,
     transientBytes,
     transientMiB: transientBytes / MiB,
+    captureBytes,
+    captureMiB: captureBytes / MiB,
+    capturePeakBytes: observedMemoryPeaks.captureBytes,
+    capturePeakMiB: observedMemoryPeaks.captureBytes / MiB,
+    captureLimitMiB,
+    capturePlannedPeakMiB: (forest.captureStats.peakBytes || 0) / MiB,
+    captureOverBudget,
+    captureRejection,
     totalBytes,
     totalMiB: totalBytes / MiB,
+    totalPeakBytes: observedMemoryPeaks.totalBytes,
+    totalPeakMiB: observedMemoryPeaks.totalBytes / MiB,
+    totalPlannedPeakMiB: (forest.captureStats.totalPeakBytes || 0) / MiB,
     limitMiB,
-    overBudget: totalBytes > limitMiB * MiB,
+    overBudget: totalOverBudget,
+    totalRejection,
+    rejectionReason: [captureRejection, totalRejection].filter(Boolean).join('\n'),
   };
 }
 
@@ -390,13 +552,20 @@ function updatePerformanceOverlay() {
   Object.assign(performanceState, live);
   const snapshot = getMemorySnapshot();
   const memory = snapshot.captures;
-  performanceState.captureMB = memory.miB;
-  performanceState.captureCpuMB = memory.cpuMiB;
-  performanceState.captureTotalMB = memory.totalMiB;
-  performanceState.captureBudgetMB = memory.budgetMiB;
-  performanceState.sceneMB = snapshot.scene.miB;
-  performanceState.transientMB = snapshot.transientMiB;
-  performanceState.totalMemoryMB = snapshot.totalMiB;
+  const roundedMiB = (value) => Number(value.toFixed(2));
+  performanceState.captureMB = roundedMiB(memory.miB);
+  performanceState.captureCpuMB = roundedMiB(memory.cpuMiB);
+  performanceState.captureTotalMB = roundedMiB(memory.totalMiB);
+  performanceState.captureBudgetMB = snapshot.captureLimitMiB;
+  performanceState.captureCurrentMB = roundedMiB(snapshot.captureMiB);
+  performanceState.capturePeakMB = roundedMiB(snapshot.capturePeakMiB);
+  performanceState.capturePlannedPeakMB = roundedMiB(snapshot.capturePlannedPeakMiB);
+  performanceState.totalPeakMB = roundedMiB(snapshot.totalPeakMiB);
+  performanceState.totalPlannedPeakMB = roundedMiB(snapshot.totalPlannedPeakMiB);
+  performanceState.memoryRejection = snapshot.rejectionReason;
+  performanceState.sceneMB = roundedMiB(snapshot.scene.miB);
+  performanceState.transientMB = roundedMiB(snapshot.transientMiB);
+  performanceState.totalMemoryMB = roundedMiB(snapshot.totalMiB);
   performanceState.memoryLimitMB = snapshot.limitMiB;
   performanceState.compressionFormat = [...forest.treeCaptures, ...forest.groveCaptures]
     .find(Boolean)?.compression || detectCompressionSupport(renderer)?.id || 'rgba8';
@@ -409,10 +578,15 @@ function updatePerformanceOverlay() {
   perfOverlay.textContent =
     `${performanceState.fps.toFixed(1)} FPS · ${performanceState.frameMs.toFixed(1)} ms · ` +
     `${performanceState.drawCalls.toFixed(1)} calls · ${formatTriangles(performanceState.triangles)} tris\n` +
-    `${forest.benchmarkMode.toUpperCase()} · ${memory.miB.toFixed(1)} MiB GPU + ${memory.cpuMiB.toFixed(1)} MiB CPU · ${memory.views} views` +
-    (memory.overBudget ? ' · OVER CAPTURE BUDGET' : '') +
-    `\nSCENE ${snapshot.scene.miB.toFixed(1)} · TOTAL ${snapshot.totalMiB.toFixed(1)} / ${snapshot.limitMiB} MiB` +
-    (snapshot.overBudget ? ' · OVER TOTAL BUDGET' : '') +
+    `${forest.benchmarkMode.toUpperCase()}${forest.fullGeometryFallback ? ' · FULL 3D FALLBACK' : ''} · ${memory.miB.toFixed(1)} MiB GPU + ${memory.cpuMiB.toFixed(1)} MiB CPU · ${memory.views} views · LOD ${forest.stats.impostorLodAverage.toFixed(2)}` +
+    (terrain
+      ? `\nWORLD ${environment.biome} · ${terrain.chunks.size} terrain / ${spawnStream?.chunks.size || 0} tree chunks · ${forest.stats.culledTrees} culled`
+      : '') +
+    `\nCAPTURE current ${snapshot.captureMiB.toFixed(1)} · peak ${snapshot.capturePeakMiB.toFixed(1)} · limit ${snapshot.captureLimitMiB} MiB` +
+    (snapshot.captureOverBudget ? ' · OVER' : '') +
+    `\nTOTAL current ${snapshot.totalMiB.toFixed(1)} · peak ${snapshot.totalPeakMiB.toFixed(1)} · limit ${snapshot.limitMiB} MiB` +
+    (snapshot.overBudget ? ' · OVER' : '') +
+    (snapshot.rejectionReason ? `\n${snapshot.rejectionReason}` : '') +
     (result ? `\n${result}` : '');
 }
 
@@ -428,6 +602,10 @@ const environment = {
   flySpeed: 14,
   shadowSize: initialShadowSize,
   cameraMode: 'orbit',
+  playerEnabled: false,
+  playerMode: query.get('playerMode') === 'first' ? 'first' : 'third',
+  playerSpeed: queryFloat('playerSpeed', 5.2),
+  biome: '—',
 };
 updateSun(environment.elevation, environment.azimuth);
 windUniforms.uWindStrength.value = environment.wind;
@@ -447,11 +625,41 @@ function applyShadowSize(value) {
 }
 
 const lookControls = new LookControls(camera, controls, renderer.domElement, {
-  center: new THREE.Vector3(0, 5, 0),
+  center: new THREE.Vector3(0, (terrain?.getHeight(0, 0) ?? 0) + 5, 0),
   onModeChange: (mode) => {
     environment.cameraMode = mode;
     controls.autoRotate = environment.autoRotate && mode === 'orbit';
   },
+});
+
+const playerController = new PlayerController(camera, renderer.domElement, {
+  scene,
+  terrain,
+  orbitControls: controls,
+  lookControls,
+  flyControls,
+  mode: environment.playerMode,
+  moveSpeed: environment.playerSpeed,
+  onModeChange: (mode) => { environment.playerMode = mode; },
+  onEnabledChange: (enabled) => {
+    environment.playerEnabled = enabled;
+    controls.autoRotate = false;
+  },
+});
+
+function setPlayerEnabled(enabled) {
+  const next = !!enabled;
+  if (next && lookControls.mode !== 'orbit') lookControls.setMode('orbit');
+  playerController.setEnabled(next);
+  environment.playerEnabled = playerController.enabled;
+  gui.controllersRecursive().forEach((controller) => controller.updateDisplay());
+}
+
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'KeyP' || event.repeat
+    || event.target?.closest?.('.lil-gui, input, textarea, select')) return;
+  setPlayerEnabled(!playerController.enabled);
+  event.preventDefault();
 });
 
 const gui = new GUI({ title: 'Foliage' });
@@ -483,14 +691,20 @@ envFolder.add(environment, 'autoRotate').onChange((v) => {
 }).listen();
 envFolder.add(environment, 'cameraMode', {
   'Orbit centre': 'orbit', 'Free look': 'look',
-}).name('camera mode').onChange((v) => lookControls.setMode(v)).listen();
+}).name('camera mode').onChange((v) => {
+  if (playerController.enabled) setPlayerEnabled(false);
+  lookControls.setMode(v);
+}).listen();
 envFolder.add({
   centre() {
     if (heroAsset) lookControls.setCenter(heroAsset.box.getCenter(new THREE.Vector3()));
     lookControls.setMode('orbit');
   },
 }, 'centre').name('⌖ centre on tree');
-envFolder.add(environment, 'flyEnabled').name('WASD fly').onChange((v) => flyControls.setEnabled(v));
+envFolder.add(environment, 'flyEnabled').name('WASD fly').onChange((v) => {
+  if (playerController.enabled) setPlayerEnabled(false);
+  flyControls.setEnabled(v);
+});
 envFolder.add(environment, 'flySpeed', 2, 40, 1).name('fly speed').onChange((v) => { flyControls.speed = v; });
 envFolder.add(environment, 'shadowSize', {
   '1024 · minimum': 1024,
@@ -503,6 +717,48 @@ envFolder.add(environment, 'shadowSize', {
 envFolder.add(forestSettings, 'fogNear', 0, 1000, 10).name('fog near').onChange(updateFog);
 envFolder.add(forestSettings, 'fogFar', 50, 2000, 10).name('fog far').onChange(updateFog);
 envFolder.add(forestSettings, 'fogAmount', 0, 1, 0.05).name('fog amount').onFinishChange(updateFog);
+
+const playerFolder = gui.addFolder('Player / world');
+playerFolder.add({
+  open() {
+    const url = new URL(location.href);
+    url.searchParams.set('world', proceduralWorld ? 'legacy' : 'procedural');
+    url.searchParams.delete('terrain');
+    url.searchParams.set('player', proceduralWorld ? '0' : '1');
+    location.href = url.toString();
+  },
+}, 'open').name(proceduralWorld ? '○ open legacy world' : '🌲 open procedural world');
+playerFolder.add(environment, 'playerEnabled').name('player mode · P').onChange(setPlayerEnabled).listen();
+playerFolder.add(environment, 'playerMode', {
+  'First person': 'first', 'Third person · V': 'third',
+}).name('perspective').onChange((mode) => playerController.setMode(mode)).listen();
+playerFolder.add(environment, 'playerSpeed', 1, 14, 0.1).name('move speed')
+  .onChange((speed) => { playerController.moveSpeed = speed; });
+playerFolder.add(environment, 'biome').name('current biome').listen();
+if (terrain) {
+  playerFolder.add(terrain, 'viewDistance', 2, 12, 1).name('terrain chunk radius')
+    .onFinishChange((distance) => terrain.setViewDistance(distance));
+}
+if (spawnStream) {
+  playerFolder.add(spawnSettings, 'density', 0, 1.5, 0.02).name('spawn probability')
+    .onFinishChange((density) => {
+      spawnStream.setRules({ baseProbability: density });
+      requestPlacements();
+    });
+  playerFolder.add(spawnSettings, 'spacing', 5, 20, 0.5).name('spawn spacing m')
+    .onFinishChange((spacing) => {
+      spawnStream.setRules({ spacing });
+      requestPlacements();
+    });
+  playerFolder.add(spawnSettings, 'viewDistance', 2, 12, 1).name('tree chunk radius')
+    .onFinishChange((viewDistance) => {
+      spawnStream.setRules({ viewDistance });
+      requestPlacements();
+    });
+  playerFolder.add(forestSettings, 'impostorOnly').name('impostors in gameplay')
+    .onFinishChange(() => forest.update(true));
+}
+playerFolder.close();
 
 const groveFolder = gui.addFolder('Grove / reusable LOD');
 groveFolder.add(forestSettings, 'lightingMode', {
@@ -568,6 +824,8 @@ groveFolder.add(capturePresets, 'minimum').name('preset: minimum (default)');
 groveFolder.add(capturePresets, 'low').name('preset: low memory');
 groveFolder.add(capturePresets, 'high').name('preset: high quality');
 groveFolder.add(forestSettings, 'captureAlphaTest', 0.01, 0.42, 0.01).name('capture cutout').onFinishChange(requestRebuild);
+groveFolder.add(forestSettings, 'captureStageTimeoutMs', 5000, 300000, 5000)
+  .name('capture stage timeout ms');
 groveFolder.add(forestSettings, 'impostorShadows').name('impostor shadows').onChange((v) => forest.setImpostorShadows(v));
 
 const statsFolder = gui.addFolder('Live reuse stats');
@@ -576,16 +834,40 @@ statsFolder.add(forest.stats, 'fullTrees').name('full background').listen();
 statsFolder.add(forest.stats, 'treeCards').name('tree cards').listen();
 statsFolder.add(forest.stats, 'groveCards').name('grove cards').listen();
 statsFolder.add(forest.stats, 'representedTrees').name('trees represented').listen();
+statsFolder.add(forest.stats, 'culledTrees').name('frustum culled').listen();
 statsFolder.add(forest.stats, 'fullLeafInstances').name('full-model leaves').listen();
 statsFolder.add(forest.stats, 'impostorLodAverage').name('average capture LOD').listen();
 statsFolder.add(forest.stats, 'impostorLodMin').name('minimum capture LOD').listen();
 statsFolder.add(forest.stats, 'impostorLodMax').name('maximum capture LOD').listen();
 statsFolder.add(forest.stats, 'capturedAssets').name('cached captures').listen();
-statsFolder.add(forestSettings, 'memoryBudgetMiB', 128, 1536, 128)
-  .name('capture budget MiB').onFinishChange(updatePerformanceOverlay);
-statsFolder.add(forestSettings, 'totalMemoryBudgetMiB', 256, 2048, 128)
-  .name('total budget MiB').onFinishChange(updatePerformanceOverlay);
 statsFolder.close();
+
+const memoryFolder = gui.addFolder('Memory limits / diagnostics');
+function validateMemoryControls() {
+  const validation = forest.validateMemoryBudget();
+  forest.captureStats.rejectionReason = validation.rejectionReason;
+  if (validation.rejectionReason) console.warn('[foliage memory budget]', validation);
+  updatePerformanceOverlay();
+  return validation;
+}
+const memorySliderMaximum = Math.max(
+  memoryUiMaximum, forestSettings.memoryBudgetMiB, forestSettings.totalMemoryBudgetMiB
+);
+memoryFolder.add(forestSettings, 'memoryBudgetMiB', 1, memorySliderMaximum, 128)
+  .name('capture limit MiB').onFinishChange(validateMemoryControls);
+memoryFolder.add(forestSettings, 'totalMemoryBudgetMiB', 1, memorySliderMaximum, 128)
+  .name('total limit MiB · configurable').onFinishChange(validateMemoryControls);
+memoryFolder.add(performanceState, 'captureCurrentMB').name('capture current MiB').listen();
+memoryFolder.add(performanceState, 'capturePeakMB').name('capture observed peak MiB').listen();
+memoryFolder.add(performanceState, 'capturePlannedPeakMB').name('capture planned peak MiB').listen();
+memoryFolder.add(performanceState, 'captureBudgetMB').name('capture configured MiB').listen();
+memoryFolder.add(performanceState, 'totalMemoryMB').name('total current MiB').listen();
+memoryFolder.add(performanceState, 'totalPeakMB').name('total observed peak MiB').listen();
+memoryFolder.add(performanceState, 'totalPlannedPeakMB').name('total planned peak MiB').listen();
+memoryFolder.add(performanceState, 'memoryLimitMB').name('total configured MiB').listen();
+memoryFolder.add(performanceState, 'memoryRejection').name('rejection reason').listen();
+memoryFolder.add({ apply: () => requestRebuild() }, 'apply').name('Apply limits + rebake');
+memoryFolder.add({ validate: validateMemoryControls }, 'validate').name('Validate current plan');
 groveFolder.add({
   async overlap() {
     forestSettings.layout = 'overlap';
@@ -624,6 +906,8 @@ performanceFolder.add(performanceState, 'sceneMB').name('scene est. MiB').listen
 performanceFolder.add(performanceState, 'transientMB').name('transient MiB').listen();
 performanceFolder.add(performanceState, 'totalMemoryMB').name('total est. MiB').listen();
 performanceFolder.add(performanceState, 'memoryLimitMB').name('total limit MiB').listen();
+performanceFolder.add(performanceState, 'capturePeakMB').name('capture peak MiB').listen();
+performanceFolder.add(performanceState, 'totalPeakMB').name('total peak MiB').listen();
 performanceFolder.add(performanceState, 'compressionFormat').name('texture format').listen();
 performanceFolder.add(performanceState, 'captureViews').name('capture views').listen();
 performanceFolder.add(performanceState, 'captureSeconds').name('capture sec').listen();
@@ -650,6 +934,11 @@ performanceFolder.add({
 performanceFolder.add(performanceState, 'benchmarkResult').name('result').listen();
 performanceFolder.close();
 
+// Keep the adjustable memory controls visible without requiring users to
+// scroll past the tree and environment editors. All folders remain expandable.
+treeFolder.close();
+envFolder.close();
+
 const assetFolder = gui.addFolder('Baked assets');
 assetFolder.add({ export: () => exportForest() }, 'export').name('↓ export forest .zip');
 assetFolder.add({ import: () => document.getElementById('asset-import').click() }, 'import').name('↑ import forest .zip');
@@ -664,11 +953,20 @@ gui.add({
 }, 'regenerate').name('🎲  regenerate');
 
 /* Geometry updates are synchronous and camera-preserving. Captures are
-   cancellable and progressive: old cards disappear, full geometry remains,
-   and each new card appears independently when its bake completes. */
+   cancellable; full geometry remains visible until every required card is
+   ready, and it is restored automatically after any capture failure. */
 let updateToken = 0;
+let placementUpdateRunning = false;
+let placementUpdatePending = false;
 function requestPlacements() {
-  if (!forestSettings.enabled) return;
+  if (!forestSettings.enabled) return Promise.resolve();
+  if (placementUpdateRunning) {
+    placementUpdatePending = true;
+    return Promise.resolve();
+  }
+  placementUpdateRunning = true;
+  lastCaptureOperation = 'placements';
+  clearCaptureDiagnostics();
   sceneMemoryCache = null;
   const token = ++updateToken;
   if (window.__foliage) window.__foliage.ready = false;
@@ -681,10 +979,20 @@ function requestPlacements() {
     forest.update(true);
   }).catch((error) => {
     if (token !== updateToken) return;
-    console.error('Placement update failed:', error);
-    setCaptureStatus('placement update failed');
+    if (error.code !== 'CAPTURE_FAILED') console.error('Placement update failed:', error);
+    showCaptureError(error);
     if (window.__foliage) window.__foliage.ready = true;
+  }).finally(() => {
+    placementUpdateRunning = false;
   });
+}
+
+function syncSpawnStream() {
+  if (!spawnStream || !forest.variants.length) return;
+  if (spawnStream.update(camera.position)) placementUpdatePending = true;
+  if (!placementUpdatePending || placementUpdateRunning || forest.capturing) return;
+  placementUpdatePending = false;
+  requestPlacements();
 }
 
 function requestBakedLightingRebuild() {
@@ -694,6 +1002,10 @@ function requestBakedLightingRebuild() {
 }
 
 function requestRebuild() {
+  placementUpdatePending = false;
+  lastCaptureOperation = 'rebuild';
+  clearCaptureDiagnostics();
+  syncWorldSeed();
   sceneMemoryCache = null;
   const token = ++updateToken;
   if (window.__foliage) {
@@ -706,25 +1018,26 @@ function requestRebuild() {
   buildTree(); // no camera reframing and no loading overlay
   hideLoading();
 
-  const activeSeeds = new Set([params.seed]);
-  for (let i = 1; i < forestSettings.variants; i++) activeSeeds.add(params.seed + i * 101);
+  const activeSeeds = new Set(
+    Array.from({ length: forestSettings.variants }, (_, index) => treeParamsForVariant(index).seed)
+  );
   textures.retain(activeSeeds);
 
-  setCaptureStatus('baking relightable impostors…');
+  setCaptureStatus('baking impostors…');
   const capturePromise = forestSettings.enabled
     ? forest.rebuild(params, heroAsset)
     : Promise.resolve().then(() => { forest.ready = true; });
   if (window.__foliage) window.__foliage.heroReady = true;
 
-  capturePromise.then(() => {
+  return capturePromise.then(() => {
     if (token !== updateToken) return;
     setCaptureStatus();
     if (window.__foliage) window.__foliage.ready = true;
     forest.update(true);
   }).catch((error) => {
     if (token !== updateToken) return;
-    console.error('Foliage capture failed; full geometry remains active:', error);
-    setCaptureStatus('capture failed · full geometry remains active');
+    if (error.code !== 'CAPTURE_FAILED') console.error('Foliage capture failed; full geometry remains active:', error);
+    showCaptureError(error);
     if (window.__foliage) window.__foliage.ready = true;
   });
 }
@@ -736,6 +1049,9 @@ function forestAppState() {
     environment: { ...environment },
     camera: { position: camera.position.toArray(), target: controls.target.toArray() },
     lookMode: lookControls.mode,
+    player: playerController.getState(),
+    proceduralWorld,
+    spawnSettings: { ...spawnSettings },
   };
 }
 
@@ -755,6 +1071,8 @@ async function exportForest({ download = true } = {}) {
 
 async function importForest(buffer) {
   const token = ++updateToken;
+  const resumePlayer = playerController.enabled;
+  if (resumePlayer) setPlayerEnabled(false);
   setCaptureStatus('reading baked assets…');
   const { app, captures } = await readForestPackage(buffer);
   if (token !== updateToken) return;
@@ -765,15 +1083,32 @@ async function importForest(buffer) {
     || 'relit';
   Object.assign(params, app.params);
   Object.assign(forestSettings, app.forestSettings);
+  if (spawnStream && app.spawnSettings) {
+    Object.assign(spawnSettings, app.spawnSettings);
+    spawnStream.setRules({
+      baseProbability: spawnSettings.density,
+      spacing: spawnSettings.spacing,
+      viewDistance: spawnSettings.viewDistance,
+    });
+  }
+  syncWorldSeed();
   forestSettings.lightingMode = importedMode;
+  forestSettings.viewBlend = app.forestSettings?.viewBlend
+    || (forestSettings.sharpViews === false ? 'blended' : 'sharp');
+  forestSettings.sharpViews = forestSettings.viewBlend === 'sharp';
+  forestSettings.texelsPerPixel ??= 1;
+  forestSettings.memoryBudgetMiB = normalizeMemoryBudget(forestSettings.memoryBudgetMiB, 1536);
+  forestSettings.totalMemoryBudgetMiB = normalizeMemoryBudget(forestSettings.totalMemoryBudgetMiB, 2048);
   Object.assign(environment, app.environment);
+  environment.playerEnabled = false;
   if (importedMode === 'baked') environment.wind = 0;
   applyShadowSize(environment.shadowSize || initialShadowSize);
   framed = true;
   buildTree();
   hideLoading();
-  const activeSeeds = new Set([params.seed]);
-  for (let i = 1; i < forestSettings.variants; i++) activeSeeds.add(params.seed + i * 101);
+  const activeSeeds = new Set(
+    Array.from({ length: forestSettings.variants }, (_, index) => treeParamsForVariant(index).seed)
+  );
   textures.retain(activeSeeds);
   await forest.rebuild(params, heroAsset, { capture: false });
   if (token !== updateToken) return;
@@ -785,11 +1120,20 @@ async function importForest(buffer) {
   controls.update();
   lookControls.setCenter(controls.target);
   lookControls.setMode(app.lookMode || 'orbit');
+  flyControls.speed = environment.flySpeed;
+  flyControls.setEnabled(environment.flyEnabled);
+  const playerState = app.player;
+  if (playerState?.enabled ?? resumePlayer) {
+    setPlayerEnabled(true);
+    if (playerState?.mode) playerController.setMode(playerState.mode);
+    if (playerState?.position) playerController.position.fromArray(playerState.position);
+    playerController.yaw = playerState?.yaw ?? playerController.yaw;
+    playerController.pitch = playerState?.pitch ?? playerController.pitch;
+    playerController.update(0);
+  }
   updateSun(environment.elevation, environment.azimuth);
   updateFog();
   windUniforms.uWindStrength.value = environment.wind;
-  flyControls.speed = environment.flySpeed;
-  flyControls.setEnabled(environment.flyEnabled);
   gui.controllersRecursive().forEach((controller) => controller.updateDisplay());
   if (window.__foliage) {
     window.__foliage.ready = true;
@@ -835,10 +1179,14 @@ async function runBenchmark({
     wind: windUniforms.uWindStrength.value,
     autoRotate: controls.autoRotate,
     controlsEnabled: controls.enabled,
+    flyEnabled: flyControls.enabled,
+    playerEnabled: playerController.enabled,
     shadows: renderer.shadowMap.enabled,
     sunShadows: sun.castShadow,
   };
   let succeeded = false;
+  if (playerController.enabled) setPlayerEnabled(false);
+  flyControls.setEnabled(false);
   controls.autoRotate = false;
   controls.enabled = false;
   if (renderer.shadowMap.enabled !== shadows || sun.castShadow !== shadows) {
@@ -858,6 +1206,8 @@ async function runBenchmark({
         captureSize: forestSettings.captureSize,
         captureViews: forestSettings.captureViews,
         capturePitchStep: forestSettings.capturePitchStep,
+        texelsPerPixel: forestSettings.texelsPerPixel,
+        viewBlend: forestSettings.viewBlend,
       },
       capture: forest.getCaptureMemory(),
       memory: getMemorySnapshot(true),
@@ -865,7 +1215,7 @@ async function runBenchmark({
       modes: {},
     };
 
-    for (const mode of ['raw', 'impostor']) {
+    for (const mode of ['raw', 'impostor', 'auto']) {
       forest.setBenchmarkMode(mode);
       windUniforms.uWindStrength.value = 0;
       performanceMonitor.reset();
@@ -883,6 +1233,9 @@ async function runBenchmark({
     const impostor = result.modes.impostor;
     result.speedup = raw.fps > 0 ? impostor.fps / raw.fps : 0;
     result.frameTimeReduction = raw.frameMs > 0 ? 1 - impostor.frameMs / raw.frameMs : 0;
+    result.autoSpeedup = raw.fps > 0 ? result.modes.auto.fps / raw.fps : 0;
+    result.autoFrameTimeReduction = raw.frameMs > 0
+      ? 1 - result.modes.auto.frameMs / raw.frameMs : 0;
     lastBenchmark = result;
     performanceState.benchmarkResult =
       `${result.speedup.toFixed(2)}× · raw ${raw.fps.toFixed(1)} · impostor ${impostor.fps.toFixed(1)} FPS`;
@@ -893,6 +1246,8 @@ async function runBenchmark({
     windUniforms.uWindStrength.value = previous.wind;
     controls.autoRotate = previous.autoRotate;
     controls.enabled = previous.controlsEnabled;
+    flyControls.setEnabled(previous.flyEnabled);
+    if (previous.playerEnabled) setPlayerEnabled(true);
     if (renderer.shadowMap.enabled !== previous.shadows || sun.castShadow !== previous.sunShadows) {
       renderer.shadowMap.enabled = previous.shadows;
       sun.castShadow = previous.sunShadows;
@@ -937,17 +1292,24 @@ renderer.setAnimationLoop(() => {
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 0.05);
   windUniforms.uTime.value += dt;
-  flyControls.update(rawDt);
-  controls.update();
+  if (playerController.enabled) {
+    playerController.update(rawDt);
+  } else {
+    flyControls.update(rawDt);
+    controls.update();
+  }
+  terrain?.update(camera.position);
+  syncSpawnStream();
   skyDome.position.copy(camera.position);
-  forest.update();
   updateForestShadowFrustum();
+  forest.update();
   forest.updateLightDirection();
   renderer.info.reset();
   renderer.render(scene, camera);
   performanceMonitor.tick(rawDt, renderer.info.render.calls, renderer.info.render.triangles);
   if (performance.now() - lastOverlayUpdate > 250) {
     lastOverlayUpdate = performance.now();
+    if (terrain) environment.biome = terrain.getBiome(camera.position.x, camera.position.z).name;
     updatePerformanceOverlay();
   }
 });
@@ -963,9 +1325,12 @@ window.__foliage = {
   THREE,
   captureStore: { readCapturePixels, readForestPackage },
   scene, camera, renderer, params, controls, windUniforms, forest, forestSettings,
-  environment, updateSun, frameOverlap,
+  environment, updateSun, frameOverlap, terrain, spawnStream, spawnSettings,
+  playerController, setPlayerEnabled, treeParamsForVariant, proceduralWorld,
   performanceMonitor, performanceState, runBenchmark, flyControls, lookControls,
   exportForest, importForest, getMemorySnapshot,
+  validateMemoryControls,
+  retryCapture: () => (lastCaptureOperation === 'placements' ? requestPlacements() : requestRebuild()),
   get lastBenchmark() { return lastBenchmark; },
   ready: false,
   heroReady: false,
@@ -974,12 +1339,15 @@ window.__foliage = {
   stats: () => ({
     ready: window.__foliage.ready,
     capturing: forest.capturing,
+    fullGeometryFallback: forest.fullGeometryFallback,
     heroLeaves: heroAsset?.leafCount || 0,
     triangles: renderer.info.render.triangles,
     drawCalls: renderer.info.render.calls,
     fps: performanceMonitor.live().fps,
     benchmarkMode: forest.benchmarkMode,
     captureMemory: forest.getCaptureMemory(),
+    captureError: forest.captureStats.lastError,
+    captureFallbacks: [...forest.captureStats.fallbacks],
     memory: getMemorySnapshot(),
     ...forest.stats,
   }),
@@ -1000,3 +1368,4 @@ assetInput.addEventListener('change', async () => {
 
 updatePerformanceOverlay();
 requestRebuild();
+if (playerInitiallyEnabled) setPlayerEnabled(true);

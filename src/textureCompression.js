@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { withCaptureTimeout } from './captureDiagnostics.js';
 
 const BLOCK = Object.freeze({ blockWidth: 4, blockHeight: 4, blockBytes: 16 });
 
@@ -66,16 +67,21 @@ export function createRgbaArrayTexture(data, tile, views, name, colorSpace, anis
   return texture;
 }
 
-export async function createCaptureArrayTexture(data, tile, views, name, colorSpace, anisotropy, renderer, support, shouldCancel = () => false) {
+export async function createCaptureArrayTexture(
+  data, tile, views, name, colorSpace, anisotropy, renderer, support,
+  shouldCancel = () => false, onFallback = null, stageTimeout = 120000,
+  onLayer = null, onLayerStart = null
+) {
   if (support) {
     try {
       return await compressArrayTexture(
         data, tile, views, name, colorSpace, anisotropy, renderer, support,
-        undefined, shouldCancel
+        onLayer, shouldCancel, stageTimeout, onLayerStart
       );
     } catch (error) {
       if (error.code === 'CAPTURE_CANCELLED') throw error;
       console.warn(`Texture compression failed for ${name}; using RGBA8.`, error);
+      onFallback?.(error);
     }
   }
   return createRgbaArrayTexture(data, tile, views, name, colorSpace, anisotropy);
@@ -111,14 +117,14 @@ async function getEncoder() {
     rejectAll(new Error(event.message || 'Texture encoder worker failed.'));
   };
   encoderClient = {
-    encode(container, imageData, options, { transfer = false } = {}) {
+    encode(container, imageData, options, { transfer = false, timeoutMs = 120000 } = {}) {
       if (container !== 'ktx2') return Promise.reject(new Error('Only KTX2 encoding is available.'));
       return new Promise((resolve, reject) => {
         const id = ++sequence;
         const timeout = setTimeout(() => {
           pending.delete(id);
           reject(new Error('Texture encoder request timed out.'));
-        }, 120000);
+        }, timeoutMs);
         pending.set(id, { resolve, reject, timeout });
         worker.postMessage({ id, imageData, options }, transfer ? [imageData.data.buffer] : []);
       });
@@ -151,8 +157,15 @@ function exactArrayBuffer(view) {
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);
 }
 
-function parseTexture(loader, buffer) {
-  return new Promise((resolve, reject) => loader.parse(buffer, resolve, reject));
+async function parseTexture(loader, buffer, stageTimeout) {
+  const parsing = new Promise((resolve, reject) => loader.parse(buffer, resolve, reject));
+  try {
+    return await withCaptureTimeout(parsing, 'KTX2 transcode', stageTimeout);
+  } catch (error) {
+    // A late transcoder completion must not leak its GPU texture after timeout.
+    parsing.then((texture) => texture.dispose()).catch(() => {});
+    throw error;
+  }
 }
 
 function cancelled() {
@@ -165,15 +178,21 @@ function cancelled() {
  * Encode one spherical view at a time, transcode it, and fill a level-major
  * compressed array. Only the final array and one view are live during assembly.
  */
-export async function compressArrayTexture(data, tile, views, name, colorSpace, anisotropy, renderer, support, onLayer, shouldCancel = () => false) {
+export async function compressArrayTexture(
+  data, tile, views, name, colorSpace, anisotropy, renderer, support,
+  onLayer, shouldCancel = () => false, stageTimeout = 120000, onLayerStart = null
+) {
   if (!support) throw new Error('No supported compressed texture format.');
-  const [encoder, loader] = await Promise.all([getEncoder(), getLoader(renderer)]);
+  const [encoder, loader] = await withCaptureTimeout(
+    Promise.all([getEncoder(), getLoader(renderer)]), 'compression initialization', stageTimeout
+  );
   const layerBytes = tile * tile * 4;
   let mipmaps = null;
   let actualFormat = null;
 
   for (let layer = 0; layer < views; layer++) {
     if (shouldCancel()) throw cancelled();
+    onLayerStart?.(layer, views);
     const input = new Uint8Array(layerBytes);
     input.set(data.subarray(layer * layerBytes, (layer + 1) * layerBytes));
     const encoded = await encoder.encode(
@@ -186,9 +205,9 @@ export async function compressArrayTexture(data, tile, views, name, colorSpace, 
         generateMipmaps: true,
         flipY: false,
       },
-      { transfer: true }
+      { transfer: true, timeoutMs: stageTimeout }
     );
-    const texture = await parseTexture(loader, exactArrayBuffer(encoded.data));
+    const texture = await parseTexture(loader, exactArrayBuffer(encoded.data), stageTimeout);
     if (shouldCancel()) {
       texture.dispose();
       throw cancelled();

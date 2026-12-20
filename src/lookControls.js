@@ -10,6 +10,7 @@ export class LookControls {
     this.center = center.clone();
     this.onModeChange = onModeChange;
     this.mode = 'orbit';
+    this.enabled = true;
     this.yaw = 0;
     this.pitch = 0;
     this.dragging = false;
@@ -20,7 +21,7 @@ export class LookControls {
     this._lookTarget = new THREE.Vector3();
 
     this._onPointerDown = (event) => {
-      if (this.mode !== 'look' || event.button !== 0) return;
+      if (!this.enabled || this.mode !== 'look' || event.button !== 0) return;
       this.dragging = true;
       this.pointerId = event.pointerId;
       this.lastX = event.clientX;
@@ -29,7 +30,7 @@ export class LookControls {
       event.preventDefault();
     };
     this._onPointerMove = (event) => {
-      if (!this.dragging || event.pointerId !== this.pointerId) return;
+      if (!this.enabled || !this.dragging || event.pointerId !== this.pointerId) return;
       const dx = event.clientX - this.lastX;
       const dy = event.clientY - this.lastY;
       this.lastX = event.clientX;
@@ -48,7 +49,7 @@ export class LookControls {
       }
     };
     this._onKeyDown = (event) => {
-      if (event.code !== 'KeyC' || event.target?.closest?.('.lil-gui, input, textarea, select')) return;
+      if (!this.enabled || event.code !== 'KeyC' || event.target?.closest?.('.lil-gui, input, textarea, select')) return;
       this.setMode(this.mode === 'orbit' ? 'look' : 'orbit');
       event.preventDefault();
     };
@@ -58,6 +59,17 @@ export class LookControls {
     domElement.addEventListener('pointerup', this._onPointerUp);
     domElement.addEventListener('pointercancel', this._onPointerUp);
     window.addEventListener('keydown', this._onKeyDown);
+  }
+
+  setEnabled(enabled) {
+    this.enabled = !!enabled;
+    if (!this.enabled) {
+      this.dragging = false;
+      if (this.pointerId !== null && this.domElement.hasPointerCapture(this.pointerId)) {
+        this.domElement.releasePointerCapture(this.pointerId);
+      }
+      this.pointerId = null;
+    }
   }
 
   setMode(mode) {

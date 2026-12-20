@@ -32,6 +32,26 @@ export function asCaptureError(error, context = {}) {
   return new CaptureError({ ...context, cause: error });
 }
 
+const WEBGL_ERRORS = {
+  0x0500: 'INVALID_ENUM',
+  0x0501: 'INVALID_VALUE',
+  0x0502: 'INVALID_OPERATION',
+  0x0505: 'OUT_OF_MEMORY',
+  0x0506: 'INVALID_FRAMEBUFFER_OPERATION',
+  0x9242: 'CONTEXT_LOST_WEBGL',
+};
+
+/** Throw the driver error that gl.readPixels/render would otherwise leave silent. */
+export function assertWebGLSuccess(gl, operation) {
+  const code = gl.getError();
+  if (code === gl.NO_ERROR) return;
+  const name = WEBGL_ERRORS[code] || `0x${code.toString(16)}`;
+  const error = new Error(`WebGL ${operation} failed: ${name} (0x${code.toString(16)}).`);
+  error.code = 'WEBGL_CAPTURE_ERROR';
+  error.webglError = code;
+  throw error;
+}
+
 export function formatCaptureError(error) {
   const diagnostic = asCaptureError(error);
   return [

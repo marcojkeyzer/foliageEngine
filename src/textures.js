@@ -65,6 +65,11 @@ function makeCanvas(size) {
   return c;
 }
 
+function hexRgb(hex, fallback) {
+  const value = Number.parseInt(String(hex || fallback).replace('#', ''), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
 function heightToNormalTexture(heightCanvas, strength = 2.0) {
   const size = heightCanvas.width;
   const src = heightCanvas.getContext('2d').getImageData(0, 0, size, size).data;
@@ -100,7 +105,11 @@ function heightToNormalTexture(heightCanvas, strength = 2.0) {
    Bark — color, normal, roughness
    ============================================================ */
 
-export function createBarkTextures(size = 512, seed = 1) {
+export function createBarkTextures(size = 512, seed = 1, options = {}) {
+  const barkPalette = options.barkPalette || ['#403a32', '#b4a28a'];
+  const barkDark = hexRgb(barkPalette[0], '#403a32');
+  const barkLight = hexRgb(barkPalette[1] || barkPalette[0], '#b4a28a');
+  const lichenColor = hexRgb(options.lichenColor, '#80866c');
   const colorCanvas = makeCanvas(size);
   const heightCanvas = makeCanvas(size);
   const ctx = colorCanvas.getContext('2d');
@@ -127,19 +136,19 @@ export function createBarkTextures(size = 512, seed = 1) {
       h -= crack * 0.42;
       h = Math.max(0, Math.min(1, h));
 
-      // Colour: cool grey-brown crevices -> light warm-grey ridges.
+      // Biome bark palette: dark crevices -> light ridges.
       const shade = h;
-      let r = 64 + shade * 116;
-      let g = 58 + shade * 104;
-      let b = 50 + shade * 88;
+      let r = barkDark[0] + (barkLight[0] - barkDark[0]) * shade;
+      let g = barkDark[1] + (barkLight[1] - barkDark[1]) * shade;
+      let b = barkDark[2] + (barkLight[2] - barkDark[2]) * shade;
       r += (fine - 0.5) * 30;
       g += (fine - 0.5) * 26;
       b += (fine - 0.5) * 22;
-      // Desaturated grey-green lichen on high ridges.
-      const lichen = Math.max(0, plate - 0.6) * 1.7 * (0.5 + 0.5 * fine);
-      r = r * (1 - lichen * 0.45) + 128 * lichen * 0.45;
-      g = g * (1 - lichen * 0.45) + 134 * lichen * 0.45;
-      b = b * (1 - lichen * 0.45) + 108 * lichen * 0.45;
+      // Desaturated lichen on high ridges, tinted by the biome palette.
+      const lichen = Math.max(0, plate - 0.6) * 1.7 * (0.5 + 0.5 * fine) * 0.45;
+      r = r * (1 - lichen) + lichenColor[0] * lichen;
+      g = g * (1 - lichen) + lichenColor[1] * lichen;
+      b = b * (1 - lichen) + lichenColor[2] * lichen;
 
       img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
 
@@ -180,8 +189,9 @@ export function createBarkTextures(size = 512, seed = 1) {
    Leaf — colour + alpha cutout, drawn with canvas paths
    ============================================================ */
 
-export function createLeafTexture(size = 256, seed = 1) {
+export function createLeafTexture(size = 256, seed = 1, options = {}) {
   const rand = mulberry32(seed);
+  const palette = options.leafTexturePalette || ['#46682a', '#649238', '#82b24a', '#9cc65e'];
   const canvas = makeCanvas(size);
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, size, size);
@@ -189,7 +199,8 @@ export function createLeafTexture(size = 256, seed = 1) {
   const cx = size * 0.5;
   const baseY = size * 0.96;
   const tipY = size * 0.04;
-  const w = size * (0.27 + rand() * 0.05);
+  const shapeWidth = options.leafShape === 'needle' ? 0.065 : options.leafShape === 'oval' ? 0.34 : 0.27;
+  const w = size * (shapeWidth + rand() * 0.05);
   const bend = (rand() - 0.5) * size * 0.05;
 
   // Leaf outline (ovate, pointed tip).
@@ -201,10 +212,10 @@ export function createLeafTexture(size = 256, seed = 1) {
 
   // Base gradient fill.
   const grad = ctx.createLinearGradient(0, baseY, 0, tipY);
-  grad.addColorStop(0.0, '#46682a');
-  grad.addColorStop(0.45, '#649238');
-  grad.addColorStop(0.8, '#82b24a');
-  grad.addColorStop(1.0, '#9cc65e');
+  grad.addColorStop(0.0, palette[0]);
+  grad.addColorStop(0.45, palette[1] || palette[0]);
+  grad.addColorStop(0.8, palette[2] || palette[1] || palette[0]);
+  grad.addColorStop(1.0, palette[3] || palette[2] || palette[0]);
   ctx.fillStyle = grad;
   ctx.fill(leafPath);
 

@@ -5,26 +5,57 @@ FPS/frame time, average draw calls and triangles (**color + shadow passes**),
 LOD counts, capture duration, and estimated scene/capture/CPU/GPU memory. Use
 **Save last JSON** to keep a result. `?stats=0` hides the overlay.
 
+## Procedural dense-world validation
+
+`npm run validate:procedural` checks streamed terrain/trees, all ten biome variations,
+third/first-person movement, shader/browser errors, and an **8192 MiB** accepted budget.
+Its same-camera ABBA profile (auto / forced / forced / auto, median of two 3 s runs per
+mode) compares forced submission of every instance with camera+sun-shadow-frustum culling:
+
+| Mode | FPS | Frame time | Draw calls | Trees submitted | Culled |
+|---|---:|---:|---:|---:|---:|
+| Forced all instances | 5.41 | 185.8 ms | 42 | 181 | 0 |
+| Auto camera + shadow culling | 5.64 | 177.7 ms | 26 | 29 | 152 |
+
+This is a **1.04× FPS ratio / 4.3% frame-time reduction** in the low-preset Chrome/ANGLE
+SwiftShader test, not a hardware-GPU promise. The test also reduced terrain tessellation
+and chunk overhead. See `benchmarks/procedural-validation.json` for every run and
+`benchmarks/screenshots/procedural-third-person.png` for the reviewed game view.
+
 ## Current baked PBR + compression checkpoint
 
 The default is fixed-light PBR beauty baking at 64² / 8 yaw / 45° pitch with a
 1024 shadow map and capability-detected ASTC 4×4, BC7, ETC2, or BC3 compression.
-Close views retain full geometry. All current browser measurements below used
+Sharp angle selection is the default; optional blending preserves maximum
+coverage rather than crossfading silhouettes. Capture mip LOD is continuous and
+driven by view-space projected pixels. Close views retain full geometry, and no
+full-model LOD thins leaf instances. All current browser measurements below used
 Chrome/ANGLE SwiftShader; they are correctness and relative-cost references, not
 hardware FPS promises.
 
 | Artifact | Result |
 |---|---|
-| `[forest-default.json](benchmarks/forest-default.json)` | Four assets / 104 views; 129.78 s capture; **29.04 MiB** estimated total; byte-exact compressed round trip. |
-| `[minimum-far.json](benchmarks/minimum-far.json)` | One default-preset asset; 7.80 s capture; distant tree-only RMSE **11.78**; 19.46 MiB estimated total. |
-| `[compression-astc.json](benchmarks/compression-astc.json)` | 128² distant view; ASTC RMSE **12.401**, **1.293 MiB GPU** per asset. |
-| `[compression-rgba8.json](benchmarks/compression-rgba8.json)` | Same view without compression; RMSE **12.445**, **5.167 MiB GPU** per asset. |
+| `[distance-comparison.json](benchmarks/distance-comparison.json)` | Near/middle/far real-model A/B at angle boundaries. Auto uses raw near (**0 RMSE**), cards at 63.40 px (**3.80–4.86 RMSE**), and smaller mips at 42.27 px (**2.46–3.19 RMSE**). All raw clones retain every leaf. |
+| `[visual-acceptance.json](benchmarks/visual-acceptance.json)` | Final visual review of `benchmarks/screenshots/distance-*-sheet.png`, compression/relightable, overlap, grove, and non-MSAA images. Accepted at intended LOD sizes; forced close cards remain a documented limitation. |
+| `[transition-comparison.json](benchmarks/transition-comparison.json)` | Consecutive-frame camera paths: one handoff without oscillation; continuous-mip Auto/raw max RMSE **6.94/8.58**, sharp **6.29/7.34**, blended **6.77/7.34**. Handoff 13.38 RMSE with 0.68/255 luminance jump; sheets visually accepted. |
+| `[compression-astc.json](benchmarks/compression-astc.json)` | 64² distant view; ASTC RMSE **2.143**, **0.073 MiB GPU** per asset; byte-exact round trip. |
+| `[compression-rgba8.json](benchmarks/compression-rgba8.json)` | Same view without compression; RMSE **2.133**, **0.292 MiB GPU** per asset; byte-exact round trip. |
 | `[storage-validation.json](benchmarks/storage-validation.json)` | Direct-worker ASTC render and byte-exact export → import → export; successful fresh bake after worker disposal. |
-| `[relit-validation.json](benchmarks/relit-validation.json)` | Optional two-array relightable path; compressed round trip and post-disposal rebuild also pass. |
-| `[grove-comparison.json](benchmarks/grove-comparison.json)` | Baked groves versus composed cards: RMSE **4.49**, 6.46 versus 4.14 FPS; composed uses less capture memory. |
-| `[shadow-comparison.json](benchmarks/shadow-comparison.json)` | 2048/4096 RMSE **1.85**, 1024/4096 **3.62**; shadow estimates 32/128/8 MiB. |
-| `[budget-validation.json](benchmarks/budget-validation.json)` | Excessive capture and total allocations both rejected before baking. |
-| `[overlap-comparison.json](benchmarks/overlap-comparison.json)` | Two-tree edge/stacking fixture with raw, forced-card, mixed, and Auto LOD panels. **Auto LOD vs raw RMSE 0**; forced cards 40.63 full / 53.80 overlap RMSE, documenting remaining flat-card parallax limits. |
+| `[relit-validation.json](benchmarks/relit-validation.json)` | Optional two-array relightable path; compressed distant RMSE **2.835**, byte-exact round trip and post-disposal rebuild pass. |
+| `[grove-comparison.json](benchmarks/grove-comparison.json)` | Baked groves versus composed cards: RMSE **5.75**, baked 11.04 FPS and composed 4.91/8.87 FPS in two runs; composed repeat RMSE **0** and lower capture memory. |
+| `[shadow-comparison.json](benchmarks/shadow-comparison.json)` | 2048/4096 RMSE **2.05**, 1024/4096 **3.76**; shadow estimates 32/128/8 MiB. |
+| `[budget-validation.json](benchmarks/budget-validation.json)` | Excessive capture and total allocations both rejected before baking with actionable reasons. |
+| `[diagnostics-validation.json](benchmarks/diagnostics-validation.json)` | Asset/view/stage/cause reporting, visible full-model fallback at distance, stopped progress, live memory limits, actual codec-timeout → usable RGBA8 fallback, and successful Retry recovery all pass. |
+| `[overlap-comparison.json](benchmarks/overlap-comparison.json)` | Two-tree edge/stacking fixture. **Auto LOD vs raw RMSE 0**; forced close cards 41.09 full / 54.66 overlap RMSE, documenting flat-card parallax limits. |
+
+The distance run measured middle Auto **15.85 FPS / 63.10 ms** versus raw **3.91
+FPS / 255.89 ms** (**4.06×**, 75.3% lower frame time), and far Auto **15.66 FPS /
+63.85 ms** versus raw **4.46 FPS / 224.07 ms** (**3.51×**, 71.5% lower). Total
+current/observed-peak/planned-peak memory was **24.36/31.63/36.79 MiB** against
+the **2048 MiB** configured limit. These are software-renderer results, not a
+hardware-GPU guarantee. Older `forest-default.json` and `minimum-far.json` are
+retained as historical checkpoints and are not directly comparable to this final
+coverage/LOD implementation.
 
 Compressed captures retain an equal-sized compressed CPU payload for direct
 export. Thus compression reduces GPU capture memory by about 4× and retained

@@ -1,0 +1,1006 @@
+{
+  "timestamp": "2026-12-20T12:32:29.503Z",
+  "url": "http://localhost:4184/?layout=overlap&capture=128&views=12&pitch=30&depth=3&leaves=8&trees=0&groves=0&variants=1&compression=off&fogAmount=0",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "visual": {
+    "comparisons": [
+      {
+        "distance": "near",
+        "angle": "before-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 42.35687986609425,
+            "rawMeanLuminance": 137.04078437743266,
+            "cardMeanLuminance": 135.29607833233382,
+            "differentFraction": 0.2752108134920635
+          },
+          "blended": {
+            "rmse": 44.11921927300232,
+            "rawMeanLuminance": 137.04078437743266,
+            "cardMeanLuminance": 130.6701513928522,
+            "differentFraction": 0.2863715277777778
+          },
+          "auto": {
+            "rmse": 0,
+            "rawMeanLuminance": 137.04078437743266,
+            "cardMeanLuminance": 137.04078437743266,
+            "differentFraction": 0
+          }
+        }
+      },
+      {
+        "distance": "near",
+        "angle": "at-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 39.39335170094222,
+            "rawMeanLuminance": 132.06708402051143,
+            "cardMeanLuminance": 129.63553021404573,
+            "differentFraction": 0.2678224206349206
+          },
+          "blended": {
+            "rmse": 40.873185818436184,
+            "rawMeanLuminance": 132.06708402051143,
+            "cardMeanLuminance": 126.01385187578674,
+            "differentFraction": 0.2799677579365079
+          },
+          "auto": {
+            "rmse": 0,
+            "rawMeanLuminance": 132.06708402051143,
+            "cardMeanLuminance": 132.06708402051143,
+            "differentFraction": 0
+          }
+        }
+      },
+      {
+        "distance": "near",
+        "angle": "after-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 37.04784315861082,
+            "rawMeanLuminance": 128.6555935086006,
+            "cardMeanLuminance": 125.21716183262625,
+            "differentFraction": 0.2589236111111111
+          },
+          "blended": {
+            "rmse": 39.10581544460238,
+            "rawMeanLuminance": 128.6555935086006,
+            "cardMeanLuminance": 121.93667243089972,
+            "differentFraction": 0.2713640873015873
+          },
+          "auto": {
+            "rmse": 0,
+            "rawMeanLuminance": 128.6555935086006,
+            "cardMeanLuminance": 128.6555935086006,
+            "differentFraction": 0
+          }
+        }
+      },
+      {
+        "distance": "middle",
+        "angle": "before-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 4.86310735655462,
+            "rawMeanLuminance": 158.03822430433078,
+            "cardMeanLuminance": 158.0727664600859,
+            "differentFraction": 0.0038343253968253967
+          },
+          "blended": {
+            "rmse": 4.863692710184365,
+            "rawMeanLuminance": 158.03822430433078,
+            "cardMeanLuminance": 158.07220079341923,
+            "differentFraction": 0.0038541666666666668
+          },
+          "auto": {
+            "rmse": 4.86310735655462,
+            "rawMeanLuminance": 158.03822430433078,
+            "cardMeanLuminance": 158.0727664600859,
+            "differentFraction": 0.0038343253968253967
+          }
+        }
+      },
+      {
+        "distance": "middle",
+        "angle": "at-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 4.393942928358532,
+            "rawMeanLuminance": 153.38362627717046,
+            "cardMeanLuminance": 153.4115438267743,
+            "differentFraction": 0.0035813492063492065
+          },
+          "blended": {
+            "rmse": 4.417430957380943,
+            "rawMeanLuminance": 153.38362627717046,
+            "cardMeanLuminance": 153.36317398550383,
+            "differentFraction": 0.0036731150793650794
+          },
+          "auto": {
+            "rmse": 4.393942928358532,
+            "rawMeanLuminance": 153.38362627717046,
+            "cardMeanLuminance": 153.4115438267743,
+            "differentFraction": 0.0035813492063492065
+          }
+        }
+      },
+      {
+        "distance": "middle",
+        "angle": "after-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 3.8041240718072937,
+            "rawMeanLuminance": 150.25671188817066,
+            "cardMeanLuminance": 150.27170480979836,
+            "differentFraction": 0.003189484126984127
+          },
+          "blended": {
+            "rmse": 3.804776199016596,
+            "rawMeanLuminance": 150.25671188817066,
+            "cardMeanLuminance": 150.27105391247693,
+            "differentFraction": 0.003191964285714286
+          },
+          "auto": {
+            "rmse": 3.8041240718072937,
+            "rawMeanLuminance": 150.25671188817066,
+            "cardMeanLuminance": 150.27170480979836,
+            "differentFraction": 0.003189484126984127
+          }
+        }
+      },
+      {
+        "distance": "far",
+        "angle": "before-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 3.1883056093684243,
+            "rawMeanLuminance": 158.10378475621317,
+            "cardMeanLuminance": 158.12264763468605,
+            "differentFraction": 0.0016964285714285714
+          },
+          "blended": {
+            "rmse": 3.1883056093684243,
+            "rawMeanLuminance": 158.10378475621317,
+            "cardMeanLuminance": 158.12264763468605,
+            "differentFraction": 0.0016964285714285714
+          },
+          "auto": {
+            "rmse": 3.1883056093684243,
+            "rawMeanLuminance": 158.10378475621317,
+            "cardMeanLuminance": 158.12264763468605,
+            "differentFraction": 0.0016964285714285714
+          }
+        }
+      },
+      {
+        "distance": "far",
+        "angle": "at-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 2.8710363464054147,
+            "rawMeanLuminance": 153.5033571968143,
+            "cardMeanLuminance": 153.5173593297511,
+            "differentFraction": 0.0015724206349206349
+          },
+          "blended": {
+            "rmse": 2.8374009375990257,
+            "rawMeanLuminance": 153.5033571968143,
+            "cardMeanLuminance": 153.49861230693338,
+            "differentFraction": 0.0015550595238095239
+          },
+          "auto": {
+            "rmse": 2.8710363464054147,
+            "rawMeanLuminance": 153.5033571968143,
+            "cardMeanLuminance": 153.5173593297511,
+            "differentFraction": 0.0015724206349206349
+          }
+        }
+      },
+      {
+        "distance": "far",
+        "angle": "after-boundary",
+        "modes": {
+          "sharp": {
+            "rmse": 2.4560944539921947,
+            "rawMeanLuminance": 150.37869919372653,
+            "cardMeanLuminance": 150.38586803400452,
+            "differentFraction": 0.0014459325396825396
+          },
+          "blended": {
+            "rmse": 2.4560944539921947,
+            "rawMeanLuminance": 150.37869919372653,
+            "cardMeanLuminance": 150.38586803400452,
+            "differentFraction": 0.0014459325396825396
+          },
+          "auto": {
+            "rmse": 2.4560944539921947,
+            "rawMeanLuminance": 150.37869919372653,
+            "cardMeanLuminance": 150.38586803400452,
+            "differentFraction": 0.0014459325396825396
+          }
+        }
+      }
+    ],
+    "density": [
+      {
+        "distance": "near",
+        "leaves": [
+          {
+            "index": 0,
+            "expected": 3509,
+            "actual": 3509,
+            "fullDensity": true,
+            "alphaTest": 0.02,
+            "alphaHash": false,
+            "alphaToCoverage": true,
+            "transparent": false
+          },
+          {
+            "index": 1,
+            "expected": 3509,
+            "actual": 3509,
+            "fullDensity": true,
+            "alphaTest": 0.02,
+            "alphaHash": false,
+            "alphaToCoverage": true,
+            "transparent": false
+          }
+        ]
+      },
+      {
+        "distance": "middle",
+        "leaves": [
+          {
+            "index": 0,
+            "expected": 3509,
+            "actual": 3509,
+            "fullDensity": true,
+            "alphaTest": 0.02,
+            "alphaHash": false,
+            "alphaToCoverage": true,
+            "transparent": false
+          },
+          {
+            "index": 1,
+            "expected": 3509,
+            "actual": 3509,
+            "fullDensity": true,
+            "alphaTest": 0.02,
+            "alphaHash": false,
+            "alphaToCoverage": true,
+            "transparent": false
+          }
+        ]
+      },
+      {
+        "distance": "far",
+        "leaves": [
+          {
+            "index": 0,
+            "expected": 3509,
+            "actual": 3509,
+            "fullDensity": true,
+            "alphaTest": 0.02,
+            "alphaHash": false,
+            "alphaToCoverage": true,
+            "transparent": false
+          },
+          {
+            "index": 1,
+            "expected": 3509,
+            "actual": 3509,
+            "fullDensity": true,
+            "alphaTest": 0.02,
+            "alphaHash": false,
+            "alphaToCoverage": true,
+            "transparent": false
+          }
+        ]
+      }
+    ],
+    "projected": [
+      {
+        "distance": "near",
+        "angle": "before-boundary",
+        "placements": [
+          {
+            "pixels": 521.0803930566826,
+            "lod": 0,
+            "distance": 19.032957778660787
+          },
+          {
+            "pixels": 494.6094913723387,
+            "lod": 0,
+            "distance": 20.037431110527454
+          }
+        ],
+        "auto": {
+          "hero": "full",
+          "fullTrees": 1,
+          "treeCards": 0,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 7018,
+          "impostorLodMin": 0,
+          "impostorLodMax": 0,
+          "impostorLodAverage": 0
+        }
+      },
+      {
+        "distance": "near",
+        "angle": "at-boundary",
+        "placements": [
+          {
+            "pixels": 504.9102181722363,
+            "lod": 0,
+            "distance": 19.640212138902903
+          },
+          {
+            "pixels": 510.1164857777928,
+            "lod": 0,
+            "distance": 19.44258713372037
+          }
+        ],
+        "auto": {
+          "hero": "full",
+          "fullTrees": 1,
+          "treeCards": 0,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 7018,
+          "impostorLodMin": 0,
+          "impostorLodMax": 0,
+          "impostorLodAverage": 0
+        }
+      },
+      {
+        "distance": "near",
+        "angle": "after-boundary",
+        "placements": [
+          {
+            "pixels": 489.8786573505017,
+            "lod": 0,
+            "distance": 20.22273977268398
+          },
+          {
+            "pixels": 526.43635337397,
+            "lod": 0,
+            "distance": 18.835947637422528
+          }
+        ],
+        "auto": {
+          "hero": "full",
+          "fullTrees": 1,
+          "treeCards": 0,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 7018,
+          "impostorLodMin": 0,
+          "impostorLodMax": 0,
+          "impostorLodAverage": 0
+        }
+      },
+      {
+        "distance": "middle",
+        "angle": "before-boundary",
+        "placements": [
+          {
+            "pixels": 63.6448389106443,
+            "lod": 1.0080283773161156,
+            "distance": 154.73157228020162
+          },
+          {
+            "pixels": 63.23150761895999,
+            "lod": 1.0174282872381253,
+            "distance": 155.74280326853648
+          }
+        ],
+        "auto": {
+          "hero": "impostor",
+          "fullTrees": 0,
+          "treeCards": 2,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 0,
+          "impostorLodMin": 1.0080283773161156,
+          "impostorLodMax": 1.0174282872381253,
+          "impostorLodAverage": 1.0127283322771206
+        }
+      },
+      {
+        "distance": "middle",
+        "angle": "at-boundary",
+        "placements": [
+          {
+            "pixels": 63.39685316508877,
+            "lod": 1.0136606741453265,
+            "distance": 155.33748764788834
+          },
+          {
+            "pixels": 63.47819898971292,
+            "lod": 1.0118107086577084,
+            "distance": 155.13847092674166
+          }
+        ],
+        "auto": {
+          "hero": "impostor",
+          "fullTrees": 0,
+          "treeCards": 2,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 0,
+          "impostorLodMin": 1.0118107086577084,
+          "impostorLodMax": 1.0136606741453265,
+          "impostorLodAverage": 1.0127356914015175
+        }
+      },
+      {
+        "distance": "middle",
+        "angle": "after-boundary",
+        "placements": [
+          {
+            "pixels": 63.15353933457676,
+            "lod": 1.0192083154013842,
+            "distance": 155.93429782180232
+          },
+          {
+            "pixels": 63.724025774374645,
+            "lod": 1.0062344929063094,
+            "distance": 154.53858739184454
+          }
+        ],
+        "auto": {
+          "hero": "impostor",
+          "fullTrees": 0,
+          "treeCards": 2,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 0,
+          "impostorLodMin": 1.0062344929063094,
+          "impostorLodMax": 1.0192083154013842,
+          "impostorLodAverage": 1.0127214041538468
+        }
+      },
+      {
+        "distance": "far",
+        "angle": "before-boundary",
+        "placements": [
+          {
+            "pixels": 42.38371700794488,
+            "lod": 1.5945617889981445,
+            "distance": 232.33628403843176
+          },
+          {
+            "pixels": 42.200015294770665,
+            "lod": 1.6008283832966277,
+            "distance": 233.34757518612668
+          }
+        ],
+        "auto": {
+          "hero": "impostor",
+          "fullTrees": 0,
+          "treeCards": 2,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 0,
+          "impostorLodMin": 1.5945617889981445,
+          "impostorLodMax": 1.6008283832966277,
+          "impostorLodAverage": 1.597695086147386
+        }
+      },
+      {
+        "distance": "far",
+        "angle": "at-boundary",
+        "placements": [
+          {
+            "pixels": 42.27359754751398,
+            "lod": 1.5983150119749212,
+            "distance": 232.94197194466423
+          },
+          {
+            "pixels": 42.30975123909039,
+            "lod": 1.5970817017437278,
+            "distance": 232.74294282010604
+          }
+        ],
+        "auto": {
+          "hero": "impostor",
+          "fullTrees": 0,
+          "treeCards": 2,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 0,
+          "impostorLodMin": 1.5970817017437278,
+          "impostorLodMax": 1.5983150119749212,
+          "impostorLodAverage": 1.5976983568593246
+        }
+      },
+      {
+        "distance": "far",
+        "angle": "after-boundary",
+        "placements": [
+          {
+            "pixels": 42.165273338058476,
+            "lod": 1.602016598315031,
+            "distance": 233.53932762192272
+          },
+          {
+            "pixels": 42.41882001902016,
+            "lod": 1.5933674157006819,
+            "distance": 232.14353788105348
+          }
+        ],
+        "auto": {
+          "hero": "impostor",
+          "fullTrees": 0,
+          "treeCards": 2,
+          "groveCards": 0,
+          "representedTrees": 2,
+          "capturedAssets": 1,
+          "fullLeafInstances": 0,
+          "impostorLodMin": 1.5933674157006819,
+          "impostorLodMax": 1.602016598315031,
+          "impostorLodAverage": 1.5976920070078564
+        }
+      }
+    ],
+    "materials": [
+      {
+        "index": 0,
+        "transparent": false,
+        "depthWrite": true,
+        "depthTest": true,
+        "alphaToCoverage": true,
+        "premultipliedAlpha": false,
+        "sharpViews": true
+      },
+      {
+        "index": 1,
+        "transparent": false,
+        "depthWrite": true,
+        "depthTest": true,
+        "alphaToCoverage": true,
+        "premultipliedAlpha": false,
+        "sharpViews": true
+      },
+      {
+        "index": 2,
+        "transparent": false,
+        "depthWrite": true,
+        "depthTest": true,
+        "alphaToCoverage": true,
+        "premultipliedAlpha": false,
+        "sharpViews": true
+      },
+      {
+        "index": 3,
+        "transparent": false,
+        "depthWrite": true,
+        "depthTest": true,
+        "alphaToCoverage": true,
+        "premultipliedAlpha": false,
+        "sharpViews": true
+      }
+    ]
+  },
+  "performance": [
+    {
+      "distance": "near",
+      "mode": "raw",
+      "fps": 2.910360884749709,
+      "frameMs": 343.6,
+      "drawCalls": 10,
+      "triangles": 225392,
+      "lod": {
+        "hero": "raw",
+        "fullTrees": 1,
+        "treeCards": 0,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 7018,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "near",
+      "mode": "sharp",
+      "fps": 10.829542997759523,
+      "frameMs": 92.33999996185302,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "near",
+      "mode": "blended",
+      "fps": 10.415581706100168,
+      "frameMs": 96.01000003814697,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "near",
+      "mode": "auto",
+      "fps": 3.1258791550028797,
+      "frameMs": 319.9099998474121,
+      "drawCalls": 10,
+      "triangles": 225392,
+      "lod": {
+        "hero": "full",
+        "fullTrees": 1,
+        "treeCards": 0,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 7018,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "middle",
+      "mode": "raw",
+      "fps": 3.9079291889056846,
+      "frameMs": 255.88999996185302,
+      "drawCalls": 10,
+      "triangles": 225392,
+      "lod": {
+        "hero": "raw",
+        "fullTrees": 1,
+        "treeCards": 0,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 7018,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "middle",
+      "mode": "sharp",
+      "fps": 17.5284837861525,
+      "frameMs": 57.05,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "middle",
+      "mode": "blended",
+      "fps": 13.683634387574966,
+      "frameMs": 73.07999992370605,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "middle",
+      "mode": "auto",
+      "fps": 15.847860549472582,
+      "frameMs": 63.09999995761447,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 1.0127359879274613,
+        "impostorLodMax": 1.0127359879274613,
+        "impostorLodAverage": 1.0127359879274613
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "far",
+      "mode": "raw",
+      "fps": 4.462891063108571,
+      "frameMs": 224.06999988555907,
+      "drawCalls": 10,
+      "triangles": 225392,
+      "lod": {
+        "hero": "raw",
+        "fullTrees": 1,
+        "treeCards": 0,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 7018,
+        "impostorLodMin": 0,
+        "impostorLodMax": 0,
+        "impostorLodAverage": 0
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "far",
+      "mode": "sharp",
+      "fps": 17.250301914337424,
+      "frameMs": 57.96999988555908,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 1.0127359879274613,
+        "impostorLodMax": 1.0127359879274613,
+        "impostorLodAverage": 1.0127359879274613
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "far",
+      "mode": "blended",
+      "fps": 14.898688940778005,
+      "frameMs": 67.11999988555908,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 1.0127359879274613,
+        "impostorLodMax": 1.0127359879274613,
+        "impostorLodAverage": 1.0127359879274613
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    },
+    {
+      "distance": "far",
+      "mode": "auto",
+      "fps": 15.661707126076742,
+      "frameMs": 63.85,
+      "drawCalls": 4,
+      "triangles": 1048,
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 2,
+        "groveCards": 0,
+        "representedTrees": 2,
+        "capturedAssets": 1,
+        "fullLeafInstances": 0,
+        "impostorLodMin": 1.5159198004460945,
+        "impostorLodMax": 1.5159198004460945,
+        "impostorLodAverage": 1.5159198004460945
+      },
+      "memory": {
+        "captureCurrentMiB": 5.166587829589844,
+        "capturePeakMiB": 12.4375,
+        "captureLimitMiB": 1536,
+        "totalCurrentMiB": 24.355823516845703,
+        "totalPeakMiB": 31.62673568725586,
+        "totalPlannedPeakMiB": 36.7933235168457,
+        "totalLimitMiB": 2048
+      }
+    }
+  ],
+  "visualAcceptance": {
+    "status": "accepted at intended LOD screen sizes",
+    "artifact": "benchmarks/visual-acceptance.json",
+    "reviewed": [
+      "benchmarks/screenshots/distance-near-sheet.png",
+      "benchmarks/screenshots/distance-middle-sheet.png",
+      "benchmarks/screenshots/distance-far-sheet.png"
+    ],
+    "note": "Final frozen-image review passed at intended LOD sizes; forced close cards remain outside the accepted use case."
+  },
+  "checks": {
+    "noBrowserErrors": true,
+    "noTransparentCardSorting": true,
+    "fullLeafDensityPreserved": true,
+    "distantTreesUseLowerResolutionMips": true,
+    "withinConfigured2Gb": true,
+    "manualVisualAcceptance": true
+  },
+  "performanceComparisons": {
+    "near": {
+      "sharp": {
+        "speedup": 3.7210309740301724,
+        "frameTimeReduction": 0.7312572760132334
+      },
+      "blended": {
+        "speedup": 3.578793874216018,
+        "frameTimeReduction": 0.720576251344159
+      },
+      "auto": {
+        "speedup": 1.0740520776589895,
+        "frameTimeReduction": 0.06894644980380649
+      }
+    },
+    "middle": {
+      "sharp": {
+        "speedup": 4.485363715369904,
+        "frameTimeReduction": 0.7770526397729307
+      },
+      "blended": {
+        "speedup": 3.501505202914569,
+        "frameTimeReduction": 0.7144085351729239
+      },
+      "auto": {
+        "speedup": 4.055309035399991,
+        "frameTimeReduction": 0.7534096683456909
+      }
+    },
+    "far": {
+      "sharp": {
+        "speedup": 3.865275147971446,
+        "frameTimeReduction": 0.7412862055823335
+      },
+      "blended": {
+        "speedup": 3.3383492292551074,
+        "frameTimeReduction": 0.7004507523548901
+      },
+      "auto": {
+        "speedup": 3.509318713947675,
+        "frameTimeReduction": 0.7150444056205177
+      }
+    }
+  }
+}

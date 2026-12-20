@@ -1,0 +1,236 @@
+{
+  "timestamp": "2026-12-20T15:44:10.729Z",
+  "url": "http://localhost:4184/?world=procedural&player=1&playerMode=third&variants=10&capture=64&views=4&pitch=45&compression=off&captureSelfShadows=0&spawnDensity=0.08&terrainChunks=2&horizonRadius=192&shadowSize=512",
+  "renderer": "Chrome/ANGLE SwiftShader (relative comparison, not a hardware GPU promise)",
+  "initial": {
+    "captureError": null,
+    "proceduralWorld": true,
+    "terrainChunks": 21,
+    "treeChunks": 21,
+    "placements": 180,
+    "variants": [
+      "temperate-oak",
+      "temperate-birch",
+      "boreal-spruce",
+      "boreal-pine",
+      "desert-palo-verde",
+      "desert-juniper",
+      "tropical-ceiba",
+      "tropical-understory",
+      "alpine-fir",
+      "alpine-rowan"
+    ],
+    "biomes": [
+      "temperate",
+      "boreal",
+      "alpine",
+      "tropical",
+      "desert"
+    ],
+    "player": {
+      "enabled": true,
+      "mode": "third",
+      "position": [
+        12.53041908601823,
+        -2.8576853450820634,
+        16.172555533030366
+      ],
+      "yaw": -2.485897027348257,
+      "pitch": -0.14131753400956587
+    },
+    "characterVisible": true,
+    "budgetAccepted": true,
+    "budgetLimitMiB": 8192,
+    "position": [
+      12.53041908601823,
+      -2.8576853450820634,
+      16.172555533030366
+    ]
+  },
+  "performance": {
+    "protocol": "ABBA: auto / forced / forced / auto; 3 s measured after 0.6 s warm-up per run; medians reported",
+    "runs": {
+      "auto": [
+        {
+          "fps": 5.404889836938799,
+          "frameMs": 185.01764701394472,
+          "drawCalls": 26,
+          "triangles": 6836,
+          "frames": 17,
+          "elapsedMs": 3145.2999992370605,
+          "treeCards": 29,
+          "representedTrees": 181,
+          "culledTrees": 152
+        },
+        {
+          "fps": 5.869118654745473,
+          "frameMs": 170.38333331214056,
+          "drawCalls": 26,
+          "triangles": 6836,
+          "frames": 18,
+          "elapsedMs": 3066.8999996185303,
+          "treeCards": 29,
+          "representedTrees": 181,
+          "culledTrees": 152
+        }
+      ],
+      "impostor": [
+        {
+          "fps": 5.05034563242115,
+          "frameMs": 198.00625002384186,
+          "drawCalls": 42,
+          "triangles": 7444,
+          "frames": 16,
+          "elapsedMs": 3168.1000003814697,
+          "treeCards": 181,
+          "representedTrees": 181,
+          "culledTrees": 0
+        },
+        {
+          "fps": 5.7631351434074904,
+          "frameMs": 173.51666673024496,
+          "drawCalls": 42,
+          "triangles": 7444,
+          "frames": 18,
+          "elapsedMs": 3123.300001144409,
+          "treeCards": 181,
+          "representedTrees": 181,
+          "culledTrees": 0
+        }
+      ]
+    },
+    "forcedAllInstances": {
+      "fps": 5.40674038791432,
+      "frameMs": 185.76145837704343,
+      "drawCalls": 42,
+      "triangles": 7444,
+      "treeCards": 181,
+      "representedTrees": 181,
+      "culledTrees": 0
+    },
+    "autoCameraAndShadowCulled": {
+      "fps": 5.637004245842136,
+      "frameMs": 177.70049016304264,
+      "drawCalls": 26,
+      "triangles": 6836,
+      "treeCards": 29,
+      "representedTrees": 181,
+      "culledTrees": 152
+    },
+    "fpsRatio": 1.0425882956101469,
+    "frameTimeReduction": 0.043394191047096964
+  },
+  "moved": {
+    "player": {
+      "enabled": true,
+      "mode": "first",
+      "position": [
+        11.920585809854796,
+        -2.862376516546192,
+        15.379772274017903
+      ],
+      "yaw": -2.485897027348257,
+      "pitch": -0.14131753400956587
+    },
+    "distance": 1.000211941328614,
+    "stats": {
+      "ready": true,
+      "capturing": false,
+      "fullGeometryFallback": false,
+      "heroLeaves": 56859,
+      "triangles": 3092,
+      "drawCalls": 12,
+      "fps": 5.876016061659368,
+      "benchmarkMode": "auto",
+      "captureMemory": {
+        "mb": 2.9164886474609375,
+        "miB": 2.9164886474609375,
+        "bytes": 3058160,
+        "gpuBytes": 3058160,
+        "gpuMiB": 2.9164886474609375,
+        "baseBytes": 2293760,
+        "mipmapBytes": 764400,
+        "albedoBytes": 3058160,
+        "normalBytes": 0,
+        "cpuBytes": 0,
+        "cpuMiB": 0,
+        "totalBytes": 3058160,
+        "totalMiB": 2.9164886474609375,
+        "views": 140,
+        "assets": 10,
+        "budgetMiB": 1536,
+        "budgetBytes": 1610612736,
+        "remainingMiB": 1533.083511352539,
+        "overBudget": false
+      },
+      "captureError": null,
+      "captureFallbacks": [],
+      "memory": {
+        "captures": {
+          "mb": 2.9164886474609375,
+          "miB": 2.9164886474609375,
+          "bytes": 3058160,
+          "gpuBytes": 3058160,
+          "gpuMiB": 2.9164886474609375,
+          "baseBytes": 2293760,
+          "mipmapBytes": 764400,
+          "albedoBytes": 3058160,
+          "normalBytes": 0,
+          "cpuBytes": 0,
+          "cpuMiB": 0,
+          "totalBytes": 3058160,
+          "totalMiB": 2.9164886474609375,
+          "views": 140,
+          "assets": 10,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1533.083511352539,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 24040912,
+          "miB": 22.927200317382812,
+          "geometryCpuBytes": 6843116,
+          "geometryGpuBytes": 6843116,
+          "textureCpuBytes": 3538944,
+          "textureGpuBytes": 4718584,
+          "shadowBytes": 2097152,
+          "geometryBuffers": 218,
+          "textures": 16
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "captureBytes": 3058160,
+        "captureMiB": 2.9164886474609375,
+        "capturePeakBytes": 5226328,
+        "capturePeakMiB": 4.984214782714844,
+        "captureLimitMiB": 1536,
+        "capturePlannedPeakMiB": 5.2758636474609375,
+        "captureOverBudget": false,
+        "captureRejection": "",
+        "totalBytes": 27099072,
+        "totalMiB": 25.84368896484375,
+        "totalPeakBytes": 29267240,
+        "totalPeakMiB": 27.911415100097656,
+        "totalPlannedPeakMiB": 28.20306396484375,
+        "limitMiB": 8192,
+        "overBudget": false,
+        "totalRejection": "",
+        "rejectionReason": ""
+      },
+      "hero": "impostor",
+      "fullTrees": 0,
+      "treeCards": 29,
+      "groveCards": 0,
+      "representedTrees": 181,
+      "capturedAssets": 10,
+      "fullLeafInstances": 0,
+      "impostorLodMin": 0,
+      "impostorLodMax": 0,
+      "impostorLodAverage": 0,
+      "culledTrees": 152
+    }
+  },
+  "errors": [],
+  "pass": true
+}

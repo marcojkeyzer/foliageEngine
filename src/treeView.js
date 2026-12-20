@@ -21,12 +21,12 @@ export function createTextureCache() {
   const leaf = new Map();
   const disposeBark = (t) => { t.map.dispose(); t.normalMap.dispose(); t.roughnessMap.dispose(); };
   return {
-    bark(seed) {
-      if (!bark.has(seed)) bark.set(seed, createBarkTextures(512, seed));
+    bark(seed, options = {}) {
+      if (!bark.has(seed)) bark.set(seed, createBarkTextures(512, seed, options));
       return bark.get(seed);
     },
-    leaf(seed) {
-      if (!leaf.has(seed)) leaf.set(seed, createLeafTexture(256, seed + 1));
+    leaf(seed, options = {}) {
+      if (!leaf.has(seed)) leaf.set(seed, createLeafTexture(256, seed + 1, options));
       return leaf.get(seed);
     },
     retain(seeds) {
@@ -65,7 +65,7 @@ export function createTreeView(params, textures, uniforms = windUniforms, {
   box.expandByScalar(params.leafSize * 3);
 
   const group = new THREE.Group();
-  const bark = textures.bark(params.seed);
+  const bark = textures.bark(params.seed, params);
   const barkMaterial = new THREE.MeshStandardMaterial({
     map: bark.map,
     normalMap: bark.normalMap,
@@ -79,7 +79,10 @@ export function createTreeView(params, textures, uniforms = windUniforms, {
   branches.receiveShadow = true;
   group.add(branches);
 
-  const leafTexture = textures.leaf(params.seed);
+  const leafTexture = textures.leaf(params.seed, {
+    ...params,
+    leafShape: params.leafShape || (params.growthStyle === 'conifer' ? 'needle' : 'broad'),
+  });
   // A fixed 0.42 cutoff erodes minified leaf mipmaps until distant crowns
   // lose most of their leaves. MSAA alpha-to-coverage retains their filtered
   // coverage; the scale-aware alpha hash is the opaque, non-MSAA fallback.
@@ -95,9 +98,9 @@ export function createTreeView(params, textures, uniforms = windUniforms, {
     transparent: false,
     depthWrite: true,
   });
-  leafMaterial.emissive = new THREE.Color(0x35521f);
+  leafMaterial.emissive = new THREE.Color(params.emissive || 0x35521f);
   leafMaterial.emissiveMap = leafTexture;
-  leafMaterial.emissiveIntensity = 0.4;
+  leafMaterial.emissiveIntensity = params.emissiveIntensity ?? 0.4;
   applyWind(leafMaterial, uniforms);
 
   const leafDepthMaterial = new THREE.MeshDepthMaterial({
@@ -122,7 +125,11 @@ export function createTreeView(params, textures, uniforms = windUniforms, {
     const leaf = leaves[i];
     dummy.position.copy(leaf.position);
     dummy.quaternion.copy(leaf.quaternion);
-    dummy.scale.set(leaf.scale, leaf.scale * 1.5, leaf.scale);
+    dummy.scale.set(
+      leaf.scale * (params.leafWidth ?? 1),
+      leaf.scale * (params.leafLength ?? 1.5),
+      leaf.scale,
+    );
     dummy.updateMatrix();
     leafMesh.setMatrixAt(i, dummy.matrix);
     leafMesh.setColorAt(i, leaf.color);
@@ -151,6 +158,7 @@ function createCaptureAlbedoMaterial(map, alphaTest, side) {
   return new THREE.ShaderMaterial({
     side,
     toneMapped: false,
+    alphaToCoverage: true,
     uniforms: {
       map: { value: map },
       uAlphaTest: { value: alphaTest },
@@ -181,8 +189,15 @@ function createCaptureAlbedoMaterial(map, alphaTest, side) {
       varying vec3 vCaptureColor;
       void main() {
         vec4 texel = texture2D(map, vCaptureUv);
-        if (texel.a < uAlphaTest) discard;
-        gl_FragColor = vec4(texel.rgb * vCaptureColor, texel.a);
+        vec4 diffuseColor = vec4(texel.rgb * vCaptureColor, texel.a);
+        // Match MeshStandardMaterial's coverage resolve used by the real leaves.
+        #ifdef ALPHA_TO_COVERAGE
+          diffuseColor.a = smoothstep(uAlphaTest, uAlphaTest + fwidth(diffuseColor.a), diffuseColor.a);
+          if (diffuseColor.a == 0.0) discard;
+        #else
+          if (diffuseColor.a < uAlphaTest) discard;
+        #endif
+        gl_FragColor = diffuseColor;
         #include <colorspace_fragment>
       }
     `,
@@ -195,6 +210,7 @@ function createCaptureNormalMaterial(map, alphaTest, side, mask, normalMap = nul
   const material = new THREE.ShaderMaterial({
     side,
     toneMapped: false,
+    alphaToCoverage: true,
     uniforms: {
       map: { value: map },
       uAlphaTest: { value: alphaTest },
@@ -239,7 +255,6 @@ function createCaptureNormalMaterial(map, alphaTest, side, mask, normalMap = nul
         float coverage = 1.0;
         #ifdef USE_CAPTURE_MAP
           vec4 texel = texture2D(map, vCaptureUv);
-          if (texel.a < uAlphaTest) discard;
           coverage = texel.a;
         #endif
         vec3 n = normalize(vCaptureNormal);
@@ -261,7 +276,14 @@ function createCaptureNormalMaterial(map, alphaTest, side, mask, normalMap = nul
         #endif
         float normalScale = mix(0.5, 1.0, uMask);
         vec3 encoded = mix(vec3(0.5), n * 0.5 + 0.5, normalScale);
-        gl_FragColor = vec4(encoded, coverage);
+        vec4 diffuseColor = vec4(encoded, coverage);
+        #ifdef ALPHA_TO_COVERAGE
+          diffuseColor.a = smoothstep(uAlphaTest, uAlphaTest + fwidth(diffuseColor.a), diffuseColor.a);
+          if (diffuseColor.a == 0.0) discard;
+        #else
+          if (diffuseColor.a < uAlphaTest) discard;
+        #endif
+        gl_FragColor = diffuseColor;
       }
     `,
   });
@@ -274,7 +296,7 @@ function createCaptureNormalMaterial(map, alphaTest, side, mask, normalMap = nul
    clones get unlit G-buffer materials or unwinded PBR materials for a fixed-
    lighting beauty bake. Material clones share textures but not wind patches. */
 export function cloneTreeView(asset, {
-  forCapture = false, captureMode = 'albedo', alphaTest = 0.18, cull = false,
+  forCapture = false, captureMode = 'albedo', alphaTest = 0.02, cull = false,
 } = {}) {
   const group = new THREE.Group();
   group.userData.leafCount = asset.leafCount;
@@ -288,8 +310,11 @@ export function cloneTreeView(asset, {
   const beautyCapture = forCapture && captureMode === 'beauty';
   if (forCapture && !beautyCapture) {
     captureLeafMap = source.material.map.clone();
-    captureLeafMap.generateMipmaps = false;
-    captureLeafMap.minFilter = THREE.LinearFilter;
+    // Tiny capture texels need the same filtered leaf coverage as the full
+    // model. Disabling mips here aliased and eroded distant crowns in the bake.
+    captureLeafMap.generateMipmaps = true;
+    captureLeafMap.minFilter = THREE.LinearMipmapLinearFilter;
+    captureLeafMap.anisotropy = source.material.map.anisotropy;
     captureLeafMap.needsUpdate = true;
     if (captureMode === 'normal') {
       branchMaterial = createCaptureNormalMaterial(
@@ -308,14 +333,15 @@ export function cloneTreeView(asset, {
     leafMaterial = source.material.clone();
     depthMaterial = source.customDepthMaterial.clone();
     captureLeafMap = source.material.map.clone();
-    captureLeafMap.generateMipmaps = false;
-    captureLeafMap.minFilter = THREE.LinearFilter;
+    captureLeafMap.generateMipmaps = true;
+    captureLeafMap.minFilter = THREE.LinearMipmapLinearFilter;
+    captureLeafMap.anisotropy = source.material.map.anisotropy;
     captureLeafMap.needsUpdate = true;
     leafMaterial.map = captureLeafMap;
     leafMaterial.emissiveMap = captureLeafMap;
     depthMaterial.map = captureLeafMap;
     leafMaterial.alphaTest = source.material.alphaTest;
-    depthMaterial.alphaTest = source.material.alphaTest;
+    depthMaterial.alphaTest = source.customDepthMaterial.alphaTest;
   }
 
   const branches = new THREE.Mesh(asset.branches.geometry, branchMaterial);

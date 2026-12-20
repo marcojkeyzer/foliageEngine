@@ -9,19 +9,31 @@ import { projectedPixelSize, projectedTextureLod, shouldUseFullGeometry } from '
 import { CaptureError, asCaptureError } from './captureDiagnostics.js';
 import {
   estimateCaptureBytes, estimateCaptureTransientBytes,
-  measureCaptureMemory, measureSceneMemory, MiB,
+  measureCaptureMemory, measureSceneMemory, resolveMemoryBudgets, MiB,
 } from './memory.js';
 
 const TAU = Math.PI * 2;
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const ASSET_METRICS = new WeakMap();
 const GROVE_LAYOUTS = [
   { name: 'sparse', count: 3, radius: 7.0 },
   { name: 'balanced', count: 7, radius: 8.5 },
   { name: 'dense', count: 14, radius: 9.5 },
 ];
 
+function assetMetrics(asset) {
+  if (!ASSET_METRICS.has(asset)) {
+    const size = asset.box.getSize(new THREE.Vector3());
+    ASSET_METRICS.set(asset, {
+      center: asset.box.getCenter(new THREE.Vector3()),
+      worldSize: Math.max(size.x, size.y, size.z) * 1.16,
+    });
+  }
+  return ASSET_METRICS.get(asset);
+}
+
 function assetWorldSize(asset) {
-  const size = asset.box.getSize(new THREE.Vector3());
-  return Math.max(size.x, size.y, size.z) * 1.16;
+  return assetMetrics(asset).worldSize;
 }
 
 function disposeCapture(capture) {
@@ -38,6 +50,7 @@ export class Forest {
   constructor({
     scene, renderer, camera, textures, windUniforms, lights, settings,
     onProgress, onError, onFallback,
+    placementProvider = null, variationFactory = null,
   }) {
     this.scene = scene;
     this.renderer = renderer;
@@ -46,6 +59,8 @@ export class Forest {
     this.windUniforms = windUniforms;
     this.lights = lights;
     this.settings = settings;
+    this.placementProvider = placementProvider;
+    this.variationFactory = variationFactory;
     this.onProgress = onProgress;
     this.onError = onError;
     this.onFallback = onFallback;
@@ -57,6 +72,7 @@ export class Forest {
     this.generation = 0;
     this.capturing = false;
     this.ready = false;
+    this.fullGeometryFallback = false;
     this.variants = [];
     this.ownedVariants = [];
     this.treeCaptures = [];
@@ -71,6 +87,16 @@ export class Forest {
     this.heroAsset = null;
     this.heroPlacement = null;
     this.lastCameraPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
+    this.lastCameraQuaternion = new THREE.Quaternion(0, 0, 0, 0);
+    this.lastProjectionMatrix = new THREE.Matrix4();
+    this.lastLightPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
+    this.lastLightTarget = new THREE.Vector3(Infinity, Infinity, Infinity);
+    this._workCenter = new THREE.Vector3();
+    this._viewCenter = new THREE.Vector3();
+    this._cullSphere = new THREE.Sphere();
+    this._cameraFrustum = new THREE.Frustum();
+    this._lightFrustum = new THREE.Frustum();
+    this._frustumMatrix = new THREE.Matrix4();
     this.benchmarkMode = 'auto';
     this.rawGroup = null;
     this.rawClones = [];
@@ -84,6 +110,7 @@ export class Forest {
       hero: 'full', fullTrees: 0, treeCards: 0, groveCards: 0,
       representedTrees: 0, capturedAssets: 0,
       fullLeafInstances: 0, impostorLodMin: 0, impostorLodMax: 0, impostorLodAverage: 0,
+      culledTrees: 0,
     };
   }
 
@@ -103,12 +130,15 @@ export class Forest {
     this.ownedVariants = [];
     // Variant zero is the actual hero asset: no duplicate hero generation.
     for (let i = 1; i < this.settings.variants; i++) {
-      const variant = createTreeView(
-        {
+      const variantParams = this.variationFactory
+        ? this.variationFactory(i, { ...params })
+        : {
           ...params,
           seed: params.seed + i * 101,
           bakedYaw: (i / this.settings.variants) * TAU,
-        },
+        };
+      const variant = createTreeView(
+        variantParams,
         this.textures,
         this.windUniforms,
         { alphaToCoverage: this.renderer.getContext().getContextAttributes().antialias }
@@ -120,6 +150,10 @@ export class Forest {
     this._createLayouts();
     this._createPlacements();
     this._createBatches();
+    // Legacy fixtures keep real geometry visible until every card exists.
+    // Streamed worlds retain captured cards and the hero instead of creating
+    // thousands of raw draw calls while the first bake is in progress.
+    this.fullGeometryFallback = !this.placementProvider;
     this.update(true);
     if (capture) await this._captureAll(generation);
     else await disposeTextureCompression();
@@ -130,6 +164,10 @@ export class Forest {
   }
 
   _createLayouts() {
+    if (this.placementProvider) {
+      this.layouts = [];
+      return;
+    }
     const rand = mulberry32(this.params.seed * 31 + 917);
     this.layouts = GROVE_LAYOUTS.map((definition, prototypeIndex) => {
       const members = [];
@@ -197,6 +235,29 @@ export class Forest {
   }
 
   _createPlacements() {
+    if (this.placementProvider) {
+      this.placementProvider.update?.(this.camera.position);
+      const origin = this.placementProvider.getOrigin?.() || { x: 0, y: 0, z: 0 };
+      this.standalone = this.placementProvider.getPlacements().map((placement) => ({
+        ...placement,
+        position: new THREE.Vector3(
+          placement.position.x, placement.position.y, placement.position.z
+        ),
+        yaw: this.settings.lightingMode === 'baked' ? 0 : placement.yaw,
+        variant: ((placement.variant % this.variants.length) + this.variants.length)
+          % this.variants.length,
+        grove: null,
+        distance: 0,
+        pixels: 0,
+      }));
+      this.placements = [...this.standalone];
+      this.groves = [];
+      this.heroPlacement = {
+        position: new THREE.Vector3(origin.x, origin.y, origin.z),
+        yaw: 0, scale: 1, variant: 0, grove: null, distance: 0, pixels: 0, hero: true,
+      };
+      return;
+    }
     const rand = mulberry32(this.params.seed * 47 + 123);
     this.standalone = [];
     this.groves = [];
@@ -457,6 +518,7 @@ export class Forest {
     this.stats.capturedAssets = this.treeCaptures.filter(Boolean).length
       + this.groveCaptures.filter(Boolean).length;
     this.ready = false;
+    this.fullGeometryFallback = !this.placementProvider;
     this.update(true);
     await this._captureAll(generation, true);
     if (generation !== this.generation) return;
@@ -490,6 +552,7 @@ export class Forest {
     this.stats.capturedAssets = this.treeCaptures.filter(Boolean).length
       + this.groveCaptures.filter(Boolean).length;
     this.ready = true;
+    this.fullGeometryFallback = false;
     this.update(true);
   }
 
@@ -499,6 +562,9 @@ export class Forest {
 
   _reportCaptureError(error) {
     const diagnostic = asCaptureError(error, this.activeCaptureContext);
+    this.fullGeometryFallback = !this.placementProvider;
+    this.benchmarkMode = 'auto';
+    if (this.heroAsset && this.variants.length) this._updateRawBenchmark();
     this.captureStats.lastError = diagnostic.toJSON();
     if (diagnostic.stage === 'budget') {
       this.captureStats.rejectionReason = diagnostic.underlyingError;
@@ -522,7 +588,9 @@ export class Forest {
   }
 
   validateMemoryBudget(assetCount = null, compression = undefined) {
-    const usedVariants = new Set([0, ...this.placements.map((placement) => placement.variant)]);
+    const usedVariants = this.placementProvider
+      ? new Set(this.variants.map((_, index) => index))
+      : new Set([0, ...this.placements.map((placement) => placement.variant)]);
     const usedGroves = this.settings.groveSnapshots
       ? new Set(this.groves.map((grove) => grove.protoIndex)) : new Set();
     const assets = assetCount ?? usedVariants.size + usedGroves.size;
@@ -538,13 +606,12 @@ export class Forest {
     const peakBytes = fallbackBytes + transientBytes;
     const sceneBytes = measureSceneMemory(this.scene).bytes;
     const totalPeakBytes = peakBytes + sceneBytes;
-    const captureLimitMiB = this.settings.memoryBudgetMiB ?? 1536;
-    const totalLimitMiB = this.settings.totalMemoryBudgetMiB ?? 2048;
+    const { captureLimitMiB, totalLimitMiB } = resolveMemoryBudgets(this.settings);
     let rejectionReason = '';
     if (peakBytes > captureLimitMiB * MiB) {
       rejectionReason = `Capture budget rejected: plan needs ${(peakBytes / MiB).toFixed(1)} MiB `
         + `(${(fallbackBytes / MiB).toFixed(1)} fallback + ${(transientBytes / MiB).toFixed(1)} transient; `
-        + `${(estimatedBytes / MiB).toFixed(1)} expected retained) for ${assets} assets, `
+        + `${(estimatedBytes / MiB).toFixed(1)} expected GPU retained) for ${assets} assets, `
         + `above the ${captureLimitMiB} MiB limit. Lower capture resolution, yaw/pitch density, or variants.`;
     } else if (totalPeakBytes > totalLimitMiB * MiB) {
       rejectionReason = `Total budget rejected: capture peak plus scene needs ${(totalPeakBytes / MiB).toFixed(1)} MiB `
@@ -565,8 +632,11 @@ export class Forest {
     this.captureStats.rejectionReason = '';
     this.captureStats.fallbacks = [];
     this.activeCaptureContext = { asset: 'forest', view: null, stage: 'planning' };
+    let capture = null;
     try {
-    const usedVariants = new Set([0, ...this.placements.map((p) => p.variant)]);
+    const usedVariants = this.placementProvider
+      ? new Set(this.variants.map((_, index) => index))
+      : new Set([0, ...this.placements.map((p) => p.variant)]);
     const usedGroves = this.settings.groveSnapshots
       ? new Set(this.groves.map((g) => g.protoIndex))
       : new Set();
@@ -584,6 +654,7 @@ export class Forest {
       await disposeTextureCompression();
       this.capturing = false;
       this.ready = true;
+      this.fullGeometryFallback = false;
       this.update(true);
       return;
     }
@@ -629,7 +700,8 @@ export class Forest {
       compression,
       stageTimeout: this.settings.captureStageTimeoutMs ?? 120000,
     };
-    const capture = baked
+    this.activeCaptureContext = { asset: 'forest', view: null, stage: 'renderer' };
+    capture = baked
       ? new BakedImpostorCapture(this.renderer, this.windUniforms, {
         ...captureOptions, lights: this.lights,
       })
@@ -674,9 +746,10 @@ export class Forest {
             });
           },
           () => generation !== this.generation,
-          ({ view, stage }) => {
+          (details) => {
+            const { view, stage } = details;
             this.activeCaptureContext = { asset, view, stage };
-            this.onProgress?.({ done: completedViews, total, label: job.label, asset, view, stage });
+            this.onProgress?.({ done: completedViews, total, label: job.label, asset, ...details });
           }
         );
         for (const fallback of capture.drainFallbacks()) this._reportFallback(fallback);
@@ -708,7 +781,10 @@ export class Forest {
         this.captureStats.lastDurationMs = performance.now() - startedAt;
       }
     }
+    this.fullGeometryFallback = false;
+    this.update(true);
     } catch (error) {
+      if (capture) for (const fallback of capture.drainFallbacks()) this._reportFallback(fallback);
       if (generation === this.generation) {
         this.capturing = false;
         this.captureStats.transientBytes = 0;
@@ -721,7 +797,7 @@ export class Forest {
   getCaptureMemory() {
     return measureCaptureMemory(
       [...this.treeCaptures, ...this.groveCaptures],
-      { budgetMiB: this.settings.memoryBudgetMiB ?? 1536 }
+      { budgetMiB: resolveMemoryBudgets(this.settings).captureLimitMiB }
     );
   }
 
@@ -730,6 +806,16 @@ export class Forest {
     const focalPixels = this.camera.projectionMatrix.elements[5] * 0.5
       * this.renderer.domElement.height;
     return projectedPixelSize(worldSize, distance, focalPixels);
+  }
+
+  _placementCenter(placement, asset, out = new THREE.Vector3()) {
+    return out.copy(assetMetrics(asset).center).multiplyScalar(placement.scale)
+      .applyAxisAngle(WORLD_UP, placement.yaw).add(placement.position);
+  }
+
+  _projectedPixelsAtCenter(worldSize, center) {
+    const viewCenter = this._viewCenter.copy(center).applyMatrix4(this.camera.matrixWorldInverse);
+    return this._projectedPixels(worldSize, -viewCenter.z);
   }
 
   _placementLod(placement) {
@@ -787,6 +873,32 @@ export class Forest {
     this.stats.treeCards = 0;
     this.stats.groveCards = 0;
     this.stats.representedTrees = this.placements.length + 1;
+    this.stats.fullLeafInstances = this.heroAsset.leafCount + this.placements.reduce(
+      (sum, placement) => sum + this.variants[placement.variant].leafCount, 0
+    );
+    this.stats.impostorLodMin = 0;
+    this.stats.impostorLodMax = 0;
+    this.stats.impostorLodAverage = 0;
+    this.stats.culledTrees = 0;
+  }
+
+  _setCardLodStats(treeItems, groveItems) {
+    let count = 0;
+    let min = Infinity;
+    let max = -Infinity;
+    let total = 0;
+    for (const items of [...treeItems, ...groveItems]) {
+      for (const placement of items) {
+        const lod = placement.lod || 0;
+        count++;
+        min = Math.min(min, lod);
+        max = Math.max(max, lod);
+        total += lod;
+      }
+    }
+    this.stats.impostorLodMin = count ? min : 0;
+    this.stats.impostorLodMax = count ? max : 0;
+    this.stats.impostorLodAverage = count ? total / count : 0;
   }
 
   _updateImpostorBenchmark() {
@@ -808,10 +920,17 @@ export class Forest {
     this.stats.treeCards = treeItems.reduce((sum, items) => sum + items.length, 0);
     this.stats.groveCards = groveItems.reduce((sum, items) => sum + items.length, 0);
     this.stats.representedTrees = this.placements.length + 1;
+    this.stats.fullLeafInstances = 0;
+    this._setCardLodStats(treeItems, groveItems);
+    this.stats.culledTrees = 0;
   }
 
   update(force = false) {
     if (!this.heroAsset || !this.variants.length) return;
+    if (this.fullGeometryFallback && this.benchmarkMode === 'auto') {
+      this._updateRawBenchmark();
+      return;
+    }
     if (this.benchmarkMode === 'raw') {
       this._updateRawBenchmark();
       return;
@@ -821,26 +940,63 @@ export class Forest {
       return;
     }
     if (this.rawGroup) this.rawGroup.visible = false;
-    if (!force && this.lastCameraPosition.distanceToSquared(this.camera.position) < 0.0025) return;
+    if (!force
+      && this.lastCameraPosition.distanceToSquared(this.camera.position) < 0.0025
+      && this.lastCameraQuaternion.angleTo(this.camera.quaternion) < 0.0001
+      && this.lastProjectionMatrix.equals(this.camera.projectionMatrix)
+      && this.lastLightPosition.distanceToSquared(this.lights.sun.position) < 0.0001
+      && this.lastLightTarget.distanceToSquared(this.lights.sun.target.position) < 0.0001) return;
+    this.camera.updateMatrixWorld();
     this.lastCameraPosition.copy(this.camera.position);
+    this.lastCameraQuaternion.copy(this.camera.quaternion);
+    this.lastProjectionMatrix.copy(this.camera.projectionMatrix);
+    this.lastLightPosition.copy(this.lights.sun.position);
+    this.lastLightTarget.copy(this.lights.sun.target.position);
+    this._frustumMatrix.multiplyMatrices(
+      this.camera.projectionMatrix, this.camera.matrixWorldInverse
+    );
+    this._cameraFrustum.setFromProjectionMatrix(this._frustumMatrix);
+    const { sun } = this.lights;
+    sun.updateMatrixWorld();
+    sun.target.updateMatrixWorld();
+    sun.shadow.updateMatrices(sun);
+    sun.shadow.camera.updateMatrixWorld();
+    this._frustumMatrix.multiplyMatrices(
+      sun.shadow.camera.projectionMatrix, sun.shadow.camera.matrixWorldInverse
+    );
+    this._lightFrustum.setFromProjectionMatrix(this._frustumMatrix);
+    let culledTrees = 0;
 
     const treeItems = this.variants.map(() => []);
     const groveItems = this.layouts.map(() => []);
     const fullCandidates = [];
-    // Keep roughly 1.8 capture texels per screen pixel at each transition.
-    // Lower-resolution captures therefore hand off to full geometry earlier
-    // instead of being magnified into a blurry billboard.
+    // Hand off before the base capture is magnified into a blurry billboard.
+    // Within the card range, texelsPerPixel controls continuous mip density.
     const fullThreshold = Math.min(280, this.settings.captureSize * 0.55) / this.settings.lodBias;
     const groveThreshold = Math.min(105, this.settings.captureSize * 0.22) / this.settings.lodBias;
     let representedTrees = 1;
 
     const classifyIndividual = (placement) => {
-      const center = placement.position.clone();
-      center.y += this.variants[placement.variant].box.getCenter(new THREE.Vector3()).y * placement.scale;
+      const asset = this.variants[placement.variant];
+      const center = this._placementCenter(placement, asset, this._workCenter);
       placement.distance = this.camera.position.distanceTo(center);
-      placement.pixels = this._projectedPixels(assetWorldSize(this.variants[placement.variant]) * placement.scale, placement.distance);
+      placement.pixels = this._projectedPixelsAtCenter(assetWorldSize(asset) * placement.scale, center);
       this._placementLod(placement);
-      if (shouldUseFullGeometry(placement.pixels, fullThreshold, placement.wasFull === true)) {
+      this._cullSphere.center.copy(center);
+      this._cullSphere.radius = assetWorldSize(asset) * placement.scale * 0.75;
+      if (!this._cameraFrustum.intersectsSphere(this._cullSphere)
+        && !this._lightFrustum.intersectsSphere(this._cullSphere)) {
+        culledTrees++;
+        placement.wasFull = false;
+        representedTrees++;
+        return;
+      }
+      const captureMissing = this.placementProvider && !this.treeCaptures[placement.variant];
+      if (captureMissing) {
+        placement.wasFull = false;
+      } else if (!this.settings.impostorOnly && shouldUseFullGeometry(
+        placement.pixels, fullThreshold, placement.wasFull === true
+      )) {
         fullCandidates.push(placement);
       } else {
         placement.wasFull = false;
@@ -850,13 +1006,13 @@ export class Forest {
     };
 
     // The hero also yields its geometry when the camera pulls far enough away.
-    const heroCenter = this.heroAsset.box.getCenter(new THREE.Vector3());
+    const heroCenter = this._placementCenter(this.heroPlacement, this.heroAsset, this._workCenter);
     this.heroPlacement.distance = this.camera.position.distanceTo(heroCenter);
-    this.heroPlacement.pixels = this._projectedPixels(assetWorldSize(this.heroAsset), this.heroPlacement.distance);
+    this.heroPlacement.pixels = this._projectedPixelsAtCenter(assetWorldSize(this.heroAsset), heroCenter);
     this._placementLod(this.heroPlacement);
-    const heroFull = shouldUseFullGeometry(
+    const heroFull = !this.treeCaptures[0] || (!this.settings.impostorOnly && shouldUseFullGeometry(
       this.heroPlacement.pixels, fullThreshold, this.heroPlacement.wasFull === true
-    );
+    ));
     this.heroPlacement.wasFull = heroFull;
     this.heroAsset.group.visible = heroFull;
     this.stats.hero = heroFull ? 'full' : 'impostor';
@@ -866,11 +1022,19 @@ export class Forest {
 
     for (const grove of this.groves) {
       const layout = this.layouts[grove.protoIndex];
-      const center = layout.center.clone().multiplyScalar(grove.scale)
-        .applyAxisAngle(new THREE.Vector3(0, 1, 0), grove.yaw).add(grove.position);
+      const center = this._workCenter.copy(layout.center).multiplyScalar(grove.scale)
+        .applyAxisAngle(WORLD_UP, grove.yaw).add(grove.position);
       grove.distance = this.camera.position.distanceTo(center);
-      grove.pixels = this._projectedPixels(layout.worldSize * grove.scale, grove.distance);
+      grove.pixels = this._projectedPixelsAtCenter(layout.worldSize * grove.scale, center);
       this._placementLod(grove);
+      this._cullSphere.center.copy(center);
+      this._cullSphere.radius = layout.worldSize * grove.scale * 0.75;
+      if (!this._cameraFrustum.intersectsSphere(this._cullSphere)
+        && !this._lightFrustum.intersectsSphere(this._cullSphere)) {
+        culledTrees += grove.members.length;
+        representedTrees += grove.members.length;
+        continue;
+      }
       if (grove.expanded) {
         if (this.settings.groveSnapshots && grove.pixels < groveThreshold * 0.82) grove.expanded = false;
       } else if (!this.settings.groveSnapshots || grove.pixels > groveThreshold * 1.18) {
@@ -915,11 +1079,8 @@ export class Forest {
     this.stats.representedTrees = representedTrees;
     this.stats.fullLeafInstances = (heroFull ? this.heroAsset.leafCount : 0)
       + full.reduce((sum, placement) => sum + this.variants[placement.variant].leafCount, 0);
-    const cardLods = [...treeItems.flat(), ...groveItems.flat()].map((placement) => placement.lod || 0);
-    this.stats.impostorLodMin = cardLods.length ? Math.min(...cardLods) : 0;
-    this.stats.impostorLodMax = cardLods.length ? Math.max(...cardLods) : 0;
-    this.stats.impostorLodAverage = cardLods.length
-      ? cardLods.reduce((sum, lod) => sum + lod, 0) / cardLods.length : 0;
+    this.stats.culledTrees = culledTrees;
+    this._setCardLodStats(treeItems, groveItems);
   }
 
   updateLightDirection() {
@@ -943,6 +1104,7 @@ export class Forest {
 
   _clear() {
     this.capturing = false;
+    this.fullGeometryFallback = false;
     this.captureStats.transientBytes = 0;
     if (this.rawGroup) {
       this.rawGroup.removeFromParent();

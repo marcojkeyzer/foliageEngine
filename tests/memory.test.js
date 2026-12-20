@@ -10,7 +10,22 @@ import {
   estimateCaptureTransientBytes,
   measureCaptureMemory,
   measureSceneMemory,
+  normalizeMemoryBudget,
+  resolveMemoryBudgets,
 } from '../src/memory.js';
+
+test('memory budgets are configurable above 2 GB without a hard ceiling', () => {
+  assert.equal(normalizeMemoryBudget(8192), 8192);
+  assert.equal(normalizeMemoryBudget('16384'), 16384);
+  assert.equal(normalizeMemoryBudget(0, 4096), 4096);
+  assert.equal(normalizeMemoryBudget(Infinity, 4096), 4096);
+  assert.equal(normalizeMemoryBudget(true, 4096), 4096);
+  assert.equal(resolveMemoryBudgets({}).totalLimitMiB, 2048);
+  assert.deepEqual(resolveMemoryBudgets({
+    memoryBudgetMiB: 6144,
+    totalMemoryBudgetMiB: 12288,
+  }), { captureLimitMiB: 6144, totalLimitMiB: 12288 });
+});
 
 test('spherical layers include both poles', () => {
   assert.equal(sphericalLayerCount(24, 15), 266);
@@ -90,6 +105,9 @@ test('capture accounting does not double-count shared CPU buffers', () => {
   assert.equal(memory.totalBytes, 168 + pixels.buffer.byteLength);
   assert.equal(memory.overBudget, false);
   assert.equal(measureCaptureMemory([capture], { budgetMiB: 0 }).overBudget, true);
+  const cpuLimited = measureCaptureMemory([capture], { budgetMiB: 168 / MiB });
+  assert.equal(cpuLimited.overBudget, true, 'retained CPU pixels count toward the capture limit');
+  assert.equal(cpuLimited.remainingMiB, -pixels.buffer.byteLength / MiB);
   assert.equal(MiB, 1_048_576);
 });
 

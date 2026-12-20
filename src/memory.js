@@ -2,6 +2,23 @@ import { RedFormat } from 'three';
 
 export const MiB = 1024 * 1024;
 
+/** Budgets are intentionally uncapped above 2 GB; only invalid values fall back. */
+export function normalizeMemoryBudget(value, fallback = 2048) {
+  const numeric = (typeof value === 'number'
+    || (typeof value === 'string' && value.trim() !== '')) ? Number(value) : NaN;
+  if (Number.isFinite(numeric) && numeric > 0) return numeric;
+  const fallbackNumeric = (typeof fallback === 'number'
+    || (typeof fallback === 'string' && fallback.trim() !== '')) ? Number(fallback) : NaN;
+  return Number.isFinite(fallbackNumeric) && fallbackNumeric > 0 ? fallbackNumeric : 2048;
+}
+
+export function resolveMemoryBudgets(settings = {}) {
+  return {
+    captureLimitMiB: normalizeMemoryBudget(settings.memoryBudgetMiB, 1536),
+    totalLimitMiB: normalizeMemoryBudget(settings.totalMemoryBudgetMiB, 2048),
+  };
+}
+
 export function sphericalLayerCount(yawViews, pitchStep) {
   const pitchRings = Math.max(1, Math.round(180 / pitchStep) - 1);
   return pitchRings * yawViews + 2;
@@ -248,7 +265,7 @@ export function measureCaptureMemory(captures, { budgetMiB = 1536 } = {}) {
     assets: list.length,
     budgetMiB,
     budgetBytes,
-    remainingMiB: (budgetBytes - gpuBytes) / MiB,
-    overBudget: gpuBytes > budgetBytes,
+    remainingMiB: (budgetBytes - gpuBytes - cpuBytes) / MiB,
+    overBudget: gpuBytes + cpuBytes > budgetBytes,
   };
 }

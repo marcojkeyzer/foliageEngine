@@ -75,7 +75,42 @@
       pointer-events: none;
       text-shadow: 0 1px 6px rgba(0,0,0,0.6);
     }
-    #capture-status.visible { opacity: 0.72; }
+    #capture-status.visible { opacity: 0.92; }
+
+    #capture-diagnostics {
+      position: fixed;
+      left: 24px;
+      bottom: 70px;
+      width: min(520px, calc(100vw - 340px));
+      max-height: 45vh;
+      overflow: auto;
+      padding: 14px;
+      border: 1px solid rgba(255, 140, 120, 0.65);
+      border-radius: 8px;
+      background: rgba(13, 17, 23, 0.94);
+      color: #e8eef2;
+      font: 11px/1.5 ui-monospace, 'SF Mono', Menlo, monospace;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+      z-index: 20;
+    }
+    #capture-diagnostics[hidden] { display: none; }
+    @media (max-width: 700px) {
+      #capture-diagnostics { left: 18px; right: 18px; bottom: 18px; width: auto; }
+    }
+    #capture-diagnostics h2 { margin: 0 0 8px; color: #ffab99; font-size: 13px; }
+    #capture-error-details { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #capture-fallbacks { margin-top: 8px; color: #e7c66a; white-space: pre-wrap; }
+    #capture-diagnostics button {
+      margin: 10px 8px 0 0;
+      padding: 6px 12px;
+      border: 1px solid #8fd0a8;
+      border-radius: 4px;
+      background: #1d3528;
+      color: #e8eef2;
+      cursor: pointer;
+      font: inherit;
+    }
+    #capture-diagnostics button.secondary { border-color: #657786; background: #202932; }
 
     #loading {
       position: fixed;
@@ -116,7 +151,9 @@
       --string-color: #8fd0a8;
       backdrop-filter: blur(10px);
       border-radius: 10px !important;
-      overflow: hidden;
+      max-height: calc(100vh - 24px);
+      overflow-x: hidden;
+      overflow-y: auto;
       font-family: ui-monospace, 'SF Mono', Menlo, monospace !important;
       font-size: 11px !important;
     }
@@ -127,16 +164,23 @@
 
   <div id="title">
     <h1>Foliage</h1>
-    <p>procedural tree · realtime</p>
+    <p>procedural biomes · realtime impostors</p>
   </div>
 
   <div id="perf-overlay"></div>
-  <div id="hint">drag orbit/look · C camera mode · WASD fly · Space/Ctrl up/down · Shift boost</div>
-  <div id="capture-status"></div>
+  <div id="hint">P player · V first/third · WASD move/fly · mouse look · Space jump/up · Shift boost · C orbit/look</div>
+  <div id="capture-status" role="status" aria-live="polite"></div>
+  <section id="capture-diagnostics" role="alert" aria-live="assertive" hidden>
+    <h2 id="capture-diagnostics-title">Capture failed — full 3D geometry remains active</h2>
+    <div id="capture-error-details"></div>
+    <div id="capture-fallbacks"></div>
+    <button id="capture-retry" type="button">Retry capture</button>
+    <button id="capture-dismiss" class="secondary" type="button">Dismiss</button>
+  </section>
 
   <div id="loading">
     <div class="spinner"></div>
-    <div id="loading-text">growing tree…</div>
+    <div id="loading-text">growing procedural world…</div>
   </div>
   <input id="asset-import" type="file" accept=".zip,application/zip" style="display: none" />
 

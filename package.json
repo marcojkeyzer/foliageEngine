@@ -8,12 +8,16 @@
     "build": "vite build",
     "preview": "vite preview",
     "stable": "node scripts/stable.mjs",
-    "test": "node --test tests/memory.test.js",
+    "test": "node --test tests/*.test.js",
     "validate:baked": "node scripts/validate-baked.mjs",
     "validate:budget": "node scripts/validate-budget.mjs",
     "compare:groves": "node scripts/compare-groves.mjs",
     "compare:shadows": "node scripts/compare-shadows.mjs",
-    "compare:overlap": "node scripts/compare-overlap.mjs"
+    "compare:overlap": "node scripts/compare-overlap.mjs",
+    "compare:distances": "node scripts/compare-distances.mjs",
+    "compare:transitions": "node scripts/compare-transitions.mjs",
+    "validate:diagnostics": "node scripts/validate-diagnostics.mjs",
+    "validate:procedural": "node scripts/validate-procedural.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",

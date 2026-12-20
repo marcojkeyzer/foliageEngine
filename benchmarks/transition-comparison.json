@@ -1,0 +1,1323 @@
+{
+  "timestamp": "2026-12-20T13:07:54.956Z",
+  "url": "http://localhost:4184/?layout=overlap&capture=128&views=12&pitch=30&depth=3&leaves=8&trees=0&groves=0&variants=1&compression=off&fogAmount=0",
+  "paths": [
+    {
+      "name": "handoff",
+      "steps": [
+        {
+          "label": "6×",
+          "mode": "full",
+          "hero": "full",
+          "treeCards": 0,
+          "pixels": 84.58333333333334,
+          "lod": 0.5976984886486175,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 0,
+            "meanLuminanceA": 154.9206737869878,
+            "meanLuminanceB": 154.9206737869878
+          },
+          "consecutiveAuto": null,
+          "consecutiveRaw": null
+        },
+        {
+          "label": "6.5×",
+          "mode": "full",
+          "hero": "full",
+          "treeCards": 0,
+          "pixels": 78.07692307692308,
+          "lod": 0.7131757060685536,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 0,
+            "meanLuminanceA": 155.70515691506634,
+            "meanLuminanceB": 155.70515691506634
+          },
+          "consecutiveAuto": {
+            "rmse": 13.26587563962676,
+            "meanLuminanceA": 155.70515691506634,
+            "meanLuminanceB": 154.9206737869878
+          },
+          "consecutiveRaw": {
+            "rmse": 13.26587563962676,
+            "meanLuminanceA": 155.70515691506634,
+            "meanLuminanceB": 154.9206737869878
+          }
+        },
+        {
+          "label": "7×",
+          "mode": "full",
+          "hero": "full",
+          "treeCards": 0,
+          "pixels": 72.5,
+          "lod": 0.8200909099850655,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 0,
+            "meanLuminanceA": 156.26955932578082,
+            "meanLuminanceB": 156.26955932578082
+          },
+          "consecutiveAuto": {
+            "rmse": 11.912235072272424,
+            "meanLuminanceA": 156.26955932578082,
+            "meanLuminanceB": 155.70515691506634
+          },
+          "consecutiveRaw": {
+            "rmse": 11.912235072272424,
+            "meanLuminanceA": 156.26955932578082,
+            "meanLuminanceB": 155.70515691506634
+          }
+        },
+        {
+          "label": "7.5×",
+          "mode": "full",
+          "hero": "full",
+          "treeCards": 0,
+          "pixels": 67.66666666666666,
+          "lod": 0.9196265835359803,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 0,
+            "meanLuminanceA": 156.6101522506582,
+            "meanLuminanceB": 156.6101522506582
+          },
+          "consecutiveAuto": {
+            "rmse": 11.135753598665005,
+            "meanLuminanceA": 156.6101522506582,
+            "meanLuminanceB": 156.26955932578082
+          },
+          "consecutiveRaw": {
+            "rmse": 11.135753598665005,
+            "meanLuminanceA": 156.6101522506582,
+            "meanLuminanceB": 156.26955932578082
+          }
+        },
+        {
+          "label": "8×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 63.4375,
+          "lod": 1.0127359879274613,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 11.584787743448532,
+            "meanLuminanceA": 157.2896906681455,
+            "meanLuminanceB": 156.9966782789831
+          },
+          "consecutiveAuto": {
+            "rmse": 13.375253016958291,
+            "meanLuminanceA": 157.2896906681455,
+            "meanLuminanceB": 156.6101522506582
+          },
+          "consecutiveRaw": {
+            "rmse": 10.255015493651927,
+            "meanLuminanceA": 156.9966782789831,
+            "meanLuminanceB": 156.6101522506582
+          }
+        },
+        {
+          "label": "8.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 59.705882352941174,
+          "lod": 1.1001988291778009,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 10.823829274910695,
+            "meanLuminanceA": 157.5405341502888,
+            "meanLuminanceB": 157.26777384856456
+          },
+          "consecutiveAuto": {
+            "rmse": 7.749255751117221,
+            "meanLuminanceA": 157.5405341502888,
+            "meanLuminanceB": 157.2896906681455
+          },
+          "consecutiveRaw": {
+            "rmse": 9.431830485840429,
+            "meanLuminanceA": 157.26777384856456,
+            "meanLuminanceB": 156.9966782789831
+          }
+        },
+        {
+          "label": "9×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 56.38888888888889,
+          "lod": 1.1826609893697737,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 10.21708716190146,
+            "meanLuminanceA": 157.7764673584176,
+            "meanLuminanceB": 157.52621656716178
+          },
+          "consecutiveAuto": {
+            "rmse": 7.4223142046607915,
+            "meanLuminanceA": 157.7764673584176,
+            "meanLuminanceB": 157.5405341502888
+          },
+          "consecutiveRaw": {
+            "rmse": 8.794204257940434,
+            "meanLuminanceA": 157.52621656716178,
+            "meanLuminanceB": 157.26777384856456
+          }
+        },
+        {
+          "label": "9.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 53.42105263157895,
+          "lod": 1.2606635013710468,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 9.559991474204551,
+            "meanLuminanceA": 157.91455469523996,
+            "meanLuminanceB": 157.69081245078215
+          },
+          "consecutiveAuto": {
+            "rmse": 6.944364216832688,
+            "meanLuminanceA": 157.91455469523996,
+            "meanLuminanceB": 157.7764673584176
+          },
+          "consecutiveRaw": {
+            "rmse": 8.576873655330793,
+            "meanLuminanceA": 157.69081245078215,
+            "meanLuminanceB": 157.52621656716178
+          }
+        },
+        {
+          "label": "10×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 50.74999999999999,
+          "lod": 1.334664082814824,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 8.962255795327797,
+            "meanLuminanceA": 158.02442126235832,
+            "meanLuminanceB": 157.84184972294952
+          },
+          "consecutiveAuto": {
+            "rmse": 6.387885814620043,
+            "meanLuminanceA": 158.02442126235832,
+            "meanLuminanceB": 157.91455469523996
+          },
+          "consecutiveRaw": {
+            "rmse": 7.665163141461614,
+            "meanLuminanceA": 157.84184972294952,
+            "meanLuminanceB": 157.69081245078215
+          }
+        },
+        {
+          "label": "10.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 48.333333333333336,
+          "lod": 1.4050534107062216,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 8.383451302842191,
+            "meanLuminanceA": 158.14196443354132,
+            "meanLuminanceB": 157.95702290952696
+          },
+          "consecutiveAuto": {
+            "rmse": 6.173255422572054,
+            "meanLuminanceA": 158.14196443354132,
+            "meanLuminanceB": 158.02442126235832
+          },
+          "consecutiveRaw": {
+            "rmse": 7.445403704974584,
+            "meanLuminanceA": 157.95702290952696,
+            "meanLuminanceB": 157.84184972294952
+          }
+        },
+        {
+          "label": "11×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 46.13636363636365,
+          "lod": 1.4721676065647584,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 8.038511189957212,
+            "meanLuminanceA": 158.219898719255,
+            "meanLuminanceB": 158.06198233070856
+          },
+          "consecutiveAuto": {
+            "rmse": 6.033521064584229,
+            "meanLuminanceA": 158.219898719255,
+            "meanLuminanceB": 158.14196443354132
+          },
+          "consecutiveRaw": {
+            "rmse": 7.150637695907133,
+            "meanLuminanceA": 158.06198233070856,
+            "meanLuminanceB": 157.95702290952696
+          }
+        },
+        {
+          "label": "12×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.29166666666666,
+          "lod": 1.5976984886486179,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.300078657043003,
+            "meanLuminanceA": 158.3547057666687,
+            "meanLuminanceB": 158.2101649938856
+          },
+          "consecutiveAuto": {
+            "rmse": 7.1307261005351945,
+            "meanLuminanceA": 158.3547057666687,
+            "meanLuminanceB": 158.219898719255
+          },
+          "consecutiveRaw": {
+            "rmse": 8.254127693083468,
+            "meanLuminanceA": 158.2101649938856,
+            "meanLuminanceB": 158.06198233070856
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "from": "6×",
+          "to": "6.5×",
+          "fromMode": "full",
+          "toMode": "full",
+          "consecutiveAutoRmse": 13.26587563962676,
+          "consecutiveRawRmse": 13.26587563962676,
+          "autoLuminanceJump": 0.7844831280785343,
+          "rawLuminanceJump": 0.7844831280785343
+        },
+        {
+          "from": "6.5×",
+          "to": "7×",
+          "fromMode": "full",
+          "toMode": "full",
+          "consecutiveAutoRmse": 11.912235072272424,
+          "consecutiveRawRmse": 11.912235072272424,
+          "autoLuminanceJump": 0.5644024107144787,
+          "rawLuminanceJump": 0.5644024107144787
+        },
+        {
+          "from": "7×",
+          "to": "7.5×",
+          "fromMode": "full",
+          "toMode": "full",
+          "consecutiveAutoRmse": 11.135753598665005,
+          "consecutiveRawRmse": 11.135753598665005,
+          "autoLuminanceJump": 0.34059292487737025,
+          "rawLuminanceJump": 0.34059292487737025
+        },
+        {
+          "from": "7.5×",
+          "to": "8×",
+          "fromMode": "full",
+          "toMode": "card",
+          "consecutiveAutoRmse": 13.375253016958291,
+          "consecutiveRawRmse": 10.255015493651927,
+          "autoLuminanceJump": 0.679538417487322,
+          "rawLuminanceJump": 0.38652602832490857
+        },
+        {
+          "from": "8×",
+          "to": "8.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 7.749255751117221,
+          "consecutiveRawRmse": 9.431830485840429,
+          "autoLuminanceJump": 0.25084348214329566,
+          "rawLuminanceJump": 0.27109556958146186
+        },
+        {
+          "from": "8.5×",
+          "to": "9×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 7.4223142046607915,
+          "consecutiveRawRmse": 8.794204257940434,
+          "autoLuminanceJump": 0.2359332081287846,
+          "rawLuminanceJump": 0.2584427185972231
+        },
+        {
+          "from": "9×",
+          "to": "9.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.944364216832688,
+          "consecutiveRawRmse": 8.576873655330793,
+          "autoLuminanceJump": 0.13808733682236607,
+          "rawLuminanceJump": 0.1645958836203647
+        },
+        {
+          "from": "9.5×",
+          "to": "10×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.387885814620043,
+          "consecutiveRawRmse": 7.665163141461614,
+          "autoLuminanceJump": 0.10986656711835963,
+          "rawLuminanceJump": 0.15103727216737184
+        },
+        {
+          "from": "10×",
+          "to": "10.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.173255422572054,
+          "consecutiveRawRmse": 7.445403704974584,
+          "autoLuminanceJump": 0.1175431711830015,
+          "rawLuminanceJump": 0.11517318657743658
+        },
+        {
+          "from": "10.5×",
+          "to": "11×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.033521064584229,
+          "consecutiveRawRmse": 7.150637695907133,
+          "autoLuminanceJump": 0.07793428571369532,
+          "rawLuminanceJump": 0.10495942118160428
+        },
+        {
+          "from": "11×",
+          "to": "12×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 7.1307261005351945,
+          "consecutiveRawRmse": 8.254127693083468,
+          "autoLuminanceJump": 0.13480704741368754,
+          "rawLuminanceJump": 0.14818266317703888
+        }
+      ],
+      "maxConsecutiveAutoRmse": 13.375253016958291,
+      "maxConsecutiveRawRmse": 13.26587563962676,
+      "maxAutoLuminanceJump": 0.7844831280785343,
+      "maxRawLuminanceJump": 0.7844831280785343
+    },
+    {
+      "name": "continuous-mip",
+      "steps": [
+        {
+          "label": "9×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 56.38888888888889,
+          "lod": 1.1826609893697737,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 10.21708716190146,
+            "meanLuminanceA": 157.7764673584176,
+            "meanLuminanceB": 157.52621656716178
+          },
+          "consecutiveAuto": null,
+          "consecutiveRaw": null
+        },
+        {
+          "label": "9.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 53.42105263157895,
+          "lod": 1.2606635013710468,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 9.559991474204551,
+            "meanLuminanceA": 157.91455469523996,
+            "meanLuminanceB": 157.69081245078215
+          },
+          "consecutiveAuto": {
+            "rmse": 6.944364216832688,
+            "meanLuminanceA": 157.91455469523996,
+            "meanLuminanceB": 157.7764673584176
+          },
+          "consecutiveRaw": {
+            "rmse": 8.576873655330793,
+            "meanLuminanceA": 157.69081245078215,
+            "meanLuminanceB": 157.52621656716178
+          }
+        },
+        {
+          "label": "10×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 50.74999999999999,
+          "lod": 1.334664082814824,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 8.962255795327797,
+            "meanLuminanceA": 158.02442126235832,
+            "meanLuminanceB": 157.84184972294952
+          },
+          "consecutiveAuto": {
+            "rmse": 6.387885814620043,
+            "meanLuminanceA": 158.02442126235832,
+            "meanLuminanceB": 157.91455469523996
+          },
+          "consecutiveRaw": {
+            "rmse": 7.665163141461614,
+            "meanLuminanceA": 157.84184972294952,
+            "meanLuminanceB": 157.69081245078215
+          }
+        },
+        {
+          "label": "10.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 48.333333333333336,
+          "lod": 1.4050534107062216,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 8.383451302842191,
+            "meanLuminanceA": 158.14196443354132,
+            "meanLuminanceB": 157.95702290952696
+          },
+          "consecutiveAuto": {
+            "rmse": 6.173255422572054,
+            "meanLuminanceA": 158.14196443354132,
+            "meanLuminanceB": 158.02442126235832
+          },
+          "consecutiveRaw": {
+            "rmse": 7.445403704974584,
+            "meanLuminanceA": 157.95702290952696,
+            "meanLuminanceB": 157.84184972294952
+          }
+        },
+        {
+          "label": "11×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 46.13636363636365,
+          "lod": 1.4721676065647584,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 8.038511189957212,
+            "meanLuminanceA": 158.219898719255,
+            "meanLuminanceB": 158.06198233070856
+          },
+          "consecutiveAuto": {
+            "rmse": 6.033521064584229,
+            "meanLuminanceA": 158.219898719255,
+            "meanLuminanceB": 158.14196443354132
+          },
+          "consecutiveRaw": {
+            "rmse": 7.150637695907133,
+            "meanLuminanceA": 158.06198233070856,
+            "meanLuminanceB": 157.95702290952696
+          }
+        },
+        {
+          "label": "11.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 44.130434782608695,
+          "lod": 1.5362979439844742,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.6205695896224945,
+            "meanLuminanceA": 158.38208686888595,
+            "meanLuminanceB": 158.2195564532453
+          },
+          "consecutiveAuto": {
+            "rmse": 5.646581023752309,
+            "meanLuminanceA": 158.38208686888595,
+            "meanLuminanceB": 158.219898719255
+          },
+          "consecutiveRaw": {
+            "rmse": 6.826928894318353,
+            "meanLuminanceA": 158.2195564532453,
+            "meanLuminanceB": 158.06198233070856
+          }
+        },
+        {
+          "label": "12×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.29166666666666,
+          "lod": 1.5976984886486179,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.300078657043003,
+            "meanLuminanceA": 158.3547057666687,
+            "meanLuminanceB": 158.2101649938856
+          },
+          "consecutiveAuto": {
+            "rmse": 5.767087037508084,
+            "meanLuminanceA": 158.3547057666687,
+            "meanLuminanceB": 158.38208686888595
+          },
+          "consecutiveRaw": {
+            "rmse": 6.847757264729106,
+            "meanLuminanceA": 158.2101649938856,
+            "meanLuminanceB": 158.2195564532453
+          }
+        },
+        {
+          "label": "12.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 40.599999999999994,
+          "lod": 1.6565921777021864,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.959968294593055,
+            "meanLuminanceA": 158.47130223526491,
+            "meanLuminanceB": 158.36652408255577
+          },
+          "consecutiveAuto": {
+            "rmse": 5.4680244944514635,
+            "meanLuminanceA": 158.47130223526491,
+            "meanLuminanceB": 158.3547057666687
+          },
+          "consecutiveRaw": {
+            "rmse": 6.523156459647763,
+            "meanLuminanceA": 158.36652408255577,
+            "meanLuminanceB": 158.2101649938856
+          }
+        },
+        {
+          "label": "13×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 39.03846153846154,
+          "lod": 1.7131757060685535,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.672801338969983,
+            "meanLuminanceA": 158.57912484610122,
+            "meanLuminanceB": 158.46324342060873
+          },
+          "consecutiveAuto": {
+            "rmse": 5.352704647590317,
+            "meanLuminanceA": 158.57912484610122,
+            "meanLuminanceB": 158.47130223526491
+          },
+          "consecutiveRaw": {
+            "rmse": 6.340419022635209,
+            "meanLuminanceA": 158.46324342060873,
+            "meanLuminanceB": 158.36652408255577
+          }
+        },
+        {
+          "label": "13.5×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 37.59259259259259,
+          "lod": 1.7676234900909302,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.416941621857341,
+            "meanLuminanceA": 158.61231010164423,
+            "meanLuminanceB": 158.50437122233387
+          },
+          "consecutiveAuto": {
+            "rmse": 5.318635137030351,
+            "meanLuminanceA": 158.61231010164423,
+            "meanLuminanceB": 158.57912484610122
+          },
+          "consecutiveRaw": {
+            "rmse": 6.227318449693385,
+            "meanLuminanceA": 158.50437122233387,
+            "meanLuminanceB": 158.46324342060873
+          }
+        },
+        {
+          "label": "14×",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 36.25000000000001,
+          "lod": 1.8200909099850653,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.083090678292442,
+            "meanLuminanceA": 158.6790414255356,
+            "meanLuminanceB": 158.5740279249199
+          },
+          "consecutiveAuto": {
+            "rmse": 5.317409230795615,
+            "meanLuminanceA": 158.6790414255356,
+            "meanLuminanceB": 158.61231010164423
+          },
+          "consecutiveRaw": {
+            "rmse": 6.227382722019136,
+            "meanLuminanceA": 158.5740279249199,
+            "meanLuminanceB": 158.50437122233387
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "from": "9×",
+          "to": "9.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.944364216832688,
+          "consecutiveRawRmse": 8.576873655330793,
+          "autoLuminanceJump": 0.13808733682236607,
+          "rawLuminanceJump": 0.1645958836203647
+        },
+        {
+          "from": "9.5×",
+          "to": "10×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.387885814620043,
+          "consecutiveRawRmse": 7.665163141461614,
+          "autoLuminanceJump": 0.10986656711835963,
+          "rawLuminanceJump": 0.15103727216737184
+        },
+        {
+          "from": "10×",
+          "to": "10.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.173255422572054,
+          "consecutiveRawRmse": 7.445403704974584,
+          "autoLuminanceJump": 0.1175431711830015,
+          "rawLuminanceJump": 0.11517318657743658
+        },
+        {
+          "from": "10.5×",
+          "to": "11×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.033521064584229,
+          "consecutiveRawRmse": 7.150637695907133,
+          "autoLuminanceJump": 0.07793428571369532,
+          "rawLuminanceJump": 0.10495942118160428
+        },
+        {
+          "from": "11×",
+          "to": "11.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.646581023752309,
+          "consecutiveRawRmse": 6.826928894318353,
+          "autoLuminanceJump": 0.16218814963093564,
+          "rawLuminanceJump": 0.15757412253674374
+        },
+        {
+          "from": "11.5×",
+          "to": "12×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.767087037508084,
+          "consecutiveRawRmse": 6.847757264729106,
+          "autoLuminanceJump": 0.0273811022172481,
+          "rawLuminanceJump": 0.009391459359704868
+        },
+        {
+          "from": "12×",
+          "to": "12.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.4680244944514635,
+          "consecutiveRawRmse": 6.523156459647763,
+          "autoLuminanceJump": 0.11659646859621375,
+          "rawLuminanceJump": 0.1563590886701718
+        },
+        {
+          "from": "12.5×",
+          "to": "13×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.352704647590317,
+          "consecutiveRawRmse": 6.340419022635209,
+          "autoLuminanceJump": 0.10782261083630829,
+          "rawLuminanceJump": 0.09671933805296362
+        },
+        {
+          "from": "13×",
+          "to": "13.5×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.318635137030351,
+          "consecutiveRawRmse": 6.227318449693385,
+          "autoLuminanceJump": 0.03318525554300322,
+          "rawLuminanceJump": 0.04112780172513908
+        },
+        {
+          "from": "13.5×",
+          "to": "14×",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.317409230795615,
+          "consecutiveRawRmse": 6.227382722019136,
+          "autoLuminanceJump": 0.06673132389136072,
+          "rawLuminanceJump": 0.0696567025860304
+        }
+      ],
+      "maxConsecutiveAutoRmse": 6.944364216832688,
+      "maxConsecutiveRawRmse": 8.576873655330793,
+      "maxAutoLuminanceJump": 0.16218814963093564,
+      "maxRawLuminanceJump": 0.1645958836203647
+    },
+    {
+      "name": "angle-sharp",
+      "steps": [
+        {
+          "label": "-0.75 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.43708917277133,
+          "lod": 1.592746202206505,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.830046715578681,
+            "meanLuminanceA": 165.30306717975958,
+            "meanLuminanceB": 165.20806033554805
+          },
+          "consecutiveAuto": null,
+          "consecutiveRaw": null
+        },
+        {
+          "label": "-0.5 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.38371700794488,
+          "lod": 1.5945617889981445,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.909806573148963,
+            "meanLuminanceA": 162.44051210281904,
+            "meanLuminanceB": 162.3337322690752
+          },
+          "consecutiveAuto": {
+            "rmse": 6.030059060591367,
+            "meanLuminanceA": 162.44051210281904,
+            "meanLuminanceB": 165.30306717975958
+          },
+          "consecutiveRaw": {
+            "rmse": 7.336323258779363,
+            "meanLuminanceA": 162.3337322690752,
+            "meanLuminanceB": 165.20806033554805
+          }
+        },
+        {
+          "label": "-0.25 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.32890451085956,
+          "lod": 1.5964287535033517,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.523696827843813,
+            "meanLuminanceA": 159.8656894027318,
+            "meanLuminanceB": 159.7301747937417
+          },
+          "consecutiveAuto": {
+            "rmse": 5.780427897212874,
+            "meanLuminanceA": 159.8656894027318,
+            "meanLuminanceB": 162.44051210281904
+          },
+          "consecutiveRaw": {
+            "rmse": 6.856782476333226,
+            "meanLuminanceA": 159.7301747937417,
+            "meanLuminanceB": 162.3337322690752
+          }
+        },
+        {
+          "label": "+0 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.27359754751398,
+          "lod": 1.5983150119749212,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.121919796274376,
+            "meanLuminanceA": 157.72862094524848,
+            "meanLuminanceB": 157.65303925805634
+          },
+          "consecutiveAuto": {
+            "rmse": 5.998496749973422,
+            "meanLuminanceA": 157.72862094524848,
+            "meanLuminanceB": 159.8656894027318
+          },
+          "consecutiveRaw": {
+            "rmse": 6.598598522645107,
+            "meanLuminanceA": 157.65303925805634,
+            "meanLuminanceB": 159.7301747937417
+          }
+        },
+        {
+          "label": "+0.25 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.21874315557942,
+          "lod": 1.6001882745612124,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.314741855073992,
+            "meanLuminanceA": 156.1192678233398,
+            "meanLuminanceB": 156.1152113177981
+          },
+          "consecutiveAuto": {
+            "rmse": 6.293198412919127,
+            "meanLuminanceA": 156.1192678233398,
+            "meanLuminanceB": 157.72862094524848
+          },
+          "consecutiveRaw": {
+            "rmse": 6.9725299609129845,
+            "meanLuminanceA": 156.1152113177981,
+            "meanLuminanceB": 157.65303925805634
+          }
+        },
+        {
+          "label": "+0.5 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.165273338058476,
+          "lod": 1.602016598315031,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.08957198042374,
+            "meanLuminanceA": 155.08138816508242,
+            "meanLuminanceB": 155.04929641323514
+          },
+          "consecutiveAuto": {
+            "rmse": 5.391860750828219,
+            "meanLuminanceA": 155.08138816508242,
+            "meanLuminanceB": 156.1192678233398
+          },
+          "consecutiveRaw": {
+            "rmse": 6.654657954838469,
+            "meanLuminanceA": 155.04929641323514,
+            "meanLuminanceB": 156.1152113177981
+          }
+        },
+        {
+          "label": "+0.75 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.114089608030774,
+          "lod": 1.6037689258121135,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 5.704387787013655,
+            "meanLuminanceA": 154.53741384549733,
+            "meanLuminanceB": 154.50796935658101
+          },
+          "consecutiveAuto": {
+            "rmse": 5.587392068143483,
+            "meanLuminanceA": 154.53741384549733,
+            "meanLuminanceB": 155.08138816508242
+          },
+          "consecutiveRaw": {
+            "rmse": 6.859088169519429,
+            "meanLuminanceA": 154.50796935658101,
+            "meanLuminanceB": 155.04929641323514
+          }
+        },
+        {
+          "label": "+1 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.06604850883532,
+          "lod": 1.6054156007794633,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 5.456746532281831,
+            "meanLuminanceA": 154.1652683805954,
+            "meanLuminanceB": 154.18808153330474
+          },
+          "consecutiveAuto": {
+            "rmse": 6.168230701894168,
+            "meanLuminanceA": 154.1652683805954,
+            "meanLuminanceB": 154.53741384549733
+          },
+          "consecutiveRaw": {
+            "rmse": 7.060282085588281,
+            "meanLuminanceA": 154.18808153330474,
+            "meanLuminanceB": 154.50796935658101
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "from": "-0.75 yaw",
+          "to": "-0.5 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.030059060591367,
+          "consecutiveRawRmse": 7.336323258779363,
+          "autoLuminanceJump": 2.862555076940538,
+          "rawLuminanceJump": 2.874328066472856
+        },
+        {
+          "from": "-0.5 yaw",
+          "to": "-0.25 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.780427897212874,
+          "consecutiveRawRmse": 6.856782476333226,
+          "autoLuminanceJump": 2.5748227000872532,
+          "rawLuminanceJump": 2.6035574753335027
+        },
+        {
+          "from": "-0.25 yaw",
+          "to": "+0 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.998496749973422,
+          "consecutiveRawRmse": 6.598598522645107,
+          "autoLuminanceJump": 2.137068457483309,
+          "rawLuminanceJump": 2.0771355356853576
+        },
+        {
+          "from": "+0 yaw",
+          "to": "+0.25 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.293198412919127,
+          "consecutiveRawRmse": 6.9725299609129845,
+          "autoLuminanceJump": 1.6093531219086685,
+          "rawLuminanceJump": 1.5378279402582393
+        },
+        {
+          "from": "+0.25 yaw",
+          "to": "+0.5 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.391860750828219,
+          "consecutiveRawRmse": 6.654657954838469,
+          "autoLuminanceJump": 1.0378796582573955,
+          "rawLuminanceJump": 1.065914904562959
+        },
+        {
+          "from": "+0.5 yaw",
+          "to": "+0.75 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.587392068143483,
+          "consecutiveRawRmse": 6.859088169519429,
+          "autoLuminanceJump": 0.5439743195850895,
+          "rawLuminanceJump": 0.5413270566541257
+        },
+        {
+          "from": "+0.75 yaw",
+          "to": "+1 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.168230701894168,
+          "consecutiveRawRmse": 7.060282085588281,
+          "autoLuminanceJump": 0.37214546490193356,
+          "rawLuminanceJump": 0.3198878232762752
+        }
+      ],
+      "maxConsecutiveAutoRmse": 6.293198412919127,
+      "maxConsecutiveRawRmse": 7.336323258779363,
+      "maxAutoLuminanceJump": 2.862555076940538,
+      "maxRawLuminanceJump": 2.874328066472856
+    },
+    {
+      "name": "angle-blended",
+      "steps": [
+        {
+          "label": "-0.75 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.43708917277133,
+          "lod": 1.592746202206505,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.955174473455617,
+            "meanLuminanceA": 165.15629753998167,
+            "meanLuminanceB": 165.20806033554805
+          },
+          "consecutiveAuto": null,
+          "consecutiveRaw": null
+        },
+        {
+          "label": "-0.5 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.38371700794488,
+          "lod": 1.5945617889981445,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.909806573148963,
+            "meanLuminanceA": 162.44051210281904,
+            "meanLuminanceB": 162.3337322690752
+          },
+          "consecutiveAuto": {
+            "rmse": 6.618884853168802,
+            "meanLuminanceA": 162.44051210281904,
+            "meanLuminanceB": 165.15629753998167
+          },
+          "consecutiveRaw": {
+            "rmse": 7.336323258779363,
+            "meanLuminanceA": 162.3337322690752,
+            "meanLuminanceB": 165.20806033554805
+          }
+        },
+        {
+          "label": "-0.25 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.32890451085956,
+          "lod": 1.5964287535033517,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.316888936631582,
+            "meanLuminanceA": 159.6836820074115,
+            "meanLuminanceB": 159.7301747937417
+          },
+          "consecutiveAuto": {
+            "rmse": 6.773804419499348,
+            "meanLuminanceA": 159.6836820074115,
+            "meanLuminanceB": 162.44051210281904
+          },
+          "consecutiveRaw": {
+            "rmse": 6.856782476333226,
+            "meanLuminanceA": 159.7301747937417,
+            "meanLuminanceB": 162.3337322690752
+          }
+        },
+        {
+          "label": "+0 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.27359754751398,
+          "lod": 1.5983150119749212,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 7.047344219639204,
+            "meanLuminanceA": 157.61226011396758,
+            "meanLuminanceB": 157.65303925805634
+          },
+          "consecutiveAuto": {
+            "rmse": 5.272950558692645,
+            "meanLuminanceA": 157.61226011396758,
+            "meanLuminanceB": 159.6836820074115
+          },
+          "consecutiveRaw": {
+            "rmse": 6.598598522645107,
+            "meanLuminanceA": 157.65303925805634,
+            "meanLuminanceB": 159.7301747937417
+          }
+        },
+        {
+          "label": "+0.25 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.21874315557942,
+          "lod": 1.6001882745612124,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.6535690818607724,
+            "meanLuminanceA": 156.05142089292107,
+            "meanLuminanceB": 156.1152113177981
+          },
+          "consecutiveAuto": {
+            "rmse": 5.639899078654296,
+            "meanLuminanceA": 156.05142089292107,
+            "meanLuminanceB": 157.61226011396758
+          },
+          "consecutiveRaw": {
+            "rmse": 6.9725299609129845,
+            "meanLuminanceA": 156.1152113177981,
+            "meanLuminanceB": 157.65303925805634
+          }
+        },
+        {
+          "label": "+0.5 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.165273338058476,
+          "lod": 1.602016598315031,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 6.08957198042374,
+            "meanLuminanceA": 155.08138816508242,
+            "meanLuminanceB": 155.04929641323514
+          },
+          "consecutiveAuto": {
+            "rmse": 5.75713530652204,
+            "meanLuminanceA": 155.08138816508242,
+            "meanLuminanceB": 156.05142089292107
+          },
+          "consecutiveRaw": {
+            "rmse": 6.654657954838469,
+            "meanLuminanceA": 155.04929641323514,
+            "meanLuminanceB": 156.1152113177981
+          }
+        },
+        {
+          "label": "+0.75 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.114089608030774,
+          "lod": 1.6037689258121135,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 5.864978088645819,
+            "meanLuminanceA": 154.36508588059561,
+            "meanLuminanceB": 154.50796935658101
+          },
+          "consecutiveAuto": {
+            "rmse": 6.5432171350330774,
+            "meanLuminanceA": 154.36508588059561,
+            "meanLuminanceB": 155.08138816508242
+          },
+          "consecutiveRaw": {
+            "rmse": 6.859088169519429,
+            "meanLuminanceA": 154.50796935658101,
+            "meanLuminanceB": 155.04929641323514
+          }
+        },
+        {
+          "label": "+1 yaw",
+          "mode": "card",
+          "hero": "impostor",
+          "treeCards": 2,
+          "pixels": 42.06604850883532,
+          "lod": 1.6054156007794633,
+          "fullGeometryFallback": false,
+          "autoVsRaw": {
+            "rmse": 5.713067206392894,
+            "meanLuminanceA": 154.0160993535014,
+            "meanLuminanceB": 154.18808153330474
+          },
+          "consecutiveAuto": {
+            "rmse": 5.837230987321231,
+            "meanLuminanceA": 154.0160993535014,
+            "meanLuminanceB": 154.36508588059561
+          },
+          "consecutiveRaw": {
+            "rmse": 7.060282085588281,
+            "meanLuminanceA": 154.18808153330474,
+            "meanLuminanceB": 154.50796935658101
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "from": "-0.75 yaw",
+          "to": "-0.5 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.618884853168802,
+          "consecutiveRawRmse": 7.336323258779363,
+          "autoLuminanceJump": 2.715785437162623,
+          "rawLuminanceJump": 2.874328066472856
+        },
+        {
+          "from": "-0.5 yaw",
+          "to": "-0.25 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.773804419499348,
+          "consecutiveRawRmse": 6.856782476333226,
+          "autoLuminanceJump": 2.756830095407537,
+          "rawLuminanceJump": 2.6035574753335027
+        },
+        {
+          "from": "-0.25 yaw",
+          "to": "+0 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.272950558692645,
+          "consecutiveRawRmse": 6.598598522645107,
+          "autoLuminanceJump": 2.071421893443926,
+          "rawLuminanceJump": 2.0771355356853576
+        },
+        {
+          "from": "+0 yaw",
+          "to": "+0.25 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.639899078654296,
+          "consecutiveRawRmse": 6.9725299609129845,
+          "autoLuminanceJump": 1.560839221046507,
+          "rawLuminanceJump": 1.5378279402582393
+        },
+        {
+          "from": "+0.25 yaw",
+          "to": "+0.5 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.75713530652204,
+          "consecutiveRawRmse": 6.654657954838469,
+          "autoLuminanceJump": 0.9700327278386567,
+          "rawLuminanceJump": 1.065914904562959
+        },
+        {
+          "from": "+0.5 yaw",
+          "to": "+0.75 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 6.5432171350330774,
+          "consecutiveRawRmse": 6.859088169519429,
+          "autoLuminanceJump": 0.716302284486801,
+          "rawLuminanceJump": 0.5413270566541257
+        },
+        {
+          "from": "+0.75 yaw",
+          "to": "+1 yaw",
+          "fromMode": "card",
+          "toMode": "card",
+          "consecutiveAutoRmse": 5.837230987321231,
+          "consecutiveRawRmse": 7.060282085588281,
+          "autoLuminanceJump": 0.34898652709421185,
+          "rawLuminanceJump": 0.3198878232762752
+        }
+      ],
+      "maxConsecutiveAutoRmse": 6.773804419499348,
+      "maxConsecutiveRawRmse": 7.336323258779363,
+      "maxAutoLuminanceJump": 2.756830095407537,
+      "maxRawLuminanceJump": 2.874328066472856
+    }
+  ],
+  "errors": [],
+  "checks": {
+    "noBrowserErrors": true,
+    "oneDeliberateHandoffWithoutOscillation": true,
+    "continuousMipStaysOnCards": true,
+    "continuousMipLodIncreases": true,
+    "noCaptureFallbackDuringPaths": true,
+    "manualVisualAcceptance": true
+  },
+  "visualAcceptance": {
+    "status": "accepted on tested camera paths",
+    "reviewed": [
+      "benchmarks/screenshots/transition-handoff.png",
+      "benchmarks/screenshots/transition-continuous-mip.png",
+      "benchmarks/screenshots/transition-angle-sharp.png",
+      "benchmarks/screenshots/transition-angle-blended.png"
+    ],
+    "note": "One deliberate handoff without oscillation; continuous mip and angle paths show no visible ghosting or resolution-tier popping. The handoff is not pixel-identical to raw geometry."
+  }
+}

@@ -112,6 +112,11 @@ export function generateTree(params) {
   const tmpColor = new THREE.Color();
 
   function leafColor() {
+    if (params.leafPalette?.length) {
+      const base = new THREE.Color(params.leafPalette[Math.floor(rand() * params.leafPalette.length)]);
+      base.offsetHSL((rand() - 0.5) * 0.025, (rand() - 0.5) * 0.08, (rand() - 0.5) * 0.10);
+      return base;
+    }
     // Occasional senescent (yellowing) leaf for realism.
     if (rand() < 0.04) {
       return tmpColor.setHSL(0.11 + rand() * 0.07, 0.45 + rand() * 0.3, 0.5 + rand() * 0.22).clone();
@@ -164,6 +169,58 @@ export function generateTree(params) {
         .normalize().clone();
       pushLeaf(pos, normal, leafSize * (0.6 + rand() * 0.6));
     }
+  }
+
+  // ---- Conifer whorls: a distinct silhouette for boreal/alpine biomes ----
+  if (params.growthStyle === 'conifer') {
+    const height = trunkLength * 1.18;
+    const leanX = (rand() - 0.5) * trunkLength * 0.05;
+    const leanZ = (rand() - 0.5) * trunkLength * 0.05;
+    const trunkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -0.12, 0),
+      new THREE.Vector3(leanX * 0.25, height * 0.52, leanZ * 0.25),
+      new THREE.Vector3(leanX, height, leanZ),
+    ]);
+    branchGeoms.push(createTaperedTube(
+      trunkCurve, trunkRadius * 1.18, Math.max(0.008, trunkRadius * 0.08), 20, 10,
+    ));
+    const tiers = Math.max(5, maxDepth + 2);
+    for (let tier = 0; tier < tiers; tier++) {
+      const t = tier / Math.max(1, tiers - 1);
+      const y = trunkLength * (0.20 + t * 0.77);
+      const crownRadius = trunkLength * 0.40 * Math.pow(1 - t, 0.72) + 0.22;
+      const branchCount = Math.max(4, 8 - Math.floor(t * 4));
+      const phase = tier * 2.39996 + rand() * 0.35;
+      for (let branch = 0; branch < branchCount; branch++) {
+        const angle = phase + branch / branchCount * Math.PI * 2;
+        const direction = new THREE.Vector3(Math.cos(angle), -0.10 + t * 0.32, Math.sin(angle)).normalize();
+        const start = new THREE.Vector3(leanX * t, y, leanZ * t);
+        const length = crownRadius * (0.82 + rand() * 0.30);
+        const end = start.clone().addScaledVector(direction, length);
+        end.y += length * (0.04 + t * 0.15);
+        const mid = start.clone().lerp(end, 0.52);
+        mid.y -= length * 0.055;
+        const curve = new THREE.CatmullRomCurve3([start, mid, end]);
+        branchGeoms.push(createTaperedTube(
+          curve,
+          Math.max(0.012, trunkRadius * 0.30 * (1 - t * 0.72)),
+          0.006,
+          5,
+          5,
+        ));
+        const clusters = 3 + Math.floor(rand() * 3);
+        for (let cluster = 0; cluster < clusters; cluster++) {
+          const along = 0.30 + (cluster + rand() * 0.65) / clusters * 0.68;
+          const center = curve.getPointAt(Math.min(1, along));
+          addLeafCluster(center, direction, Math.max(3, leavesPerTip * 0.24));
+        }
+      }
+    }
+    addLeafCluster(trunkCurve.getPointAt(1), new THREE.Vector3(0, 1, 0), leavesPerTip * 0.65);
+    const merged = mergeGeometries(branchGeoms, false);
+    branchGeoms.forEach((geometry) => geometry.dispose());
+    merged.computeBoundingSphere();
+    return { branchGeometry: merged, leaves };
   }
 
   // ---- Recursive branch growth ----

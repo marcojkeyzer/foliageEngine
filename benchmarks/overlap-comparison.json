@@ -289,7 +289,7 @@
   "width": 900,
   "height": 700,
   "full": {
-    "rmse": 40.631997503987186,
+    "rmse": 41.091613151938574,
     "pixels": 630000
   },
   "autoVsRaw": {
@@ -297,7 +297,7 @@
     "pixels": 630000
   },
   "overlap": {
-    "rmse": 53.80327946438357,
+    "rmse": 54.65889597623843,
     "pixels": 86184
   },
   "overlapRegion": {
@@ -316,9 +316,10 @@
     "receiveShadow": false,
     "shadowMode": "baked",
     "sunShadowStrength": 0.6745240253853128,
-    "sharpViews": false,
+    "sharpViews": true,
     "defines": {
-      "FOLIAGE_ALPHA_TO_COVERAGE": 1
+      "FOLIAGE_ALPHA_TO_COVERAGE": 1,
+      "FOLIAGE_SHARP_VIEWS": 1
     }
   },
   "capture": {
@@ -339,10 +340,10 @@
     "assets": 1,
     "budgetMiB": 1536,
     "budgetBytes": 1610612736,
-    "remainingMiB": 1534.7067565917969,
+    "remainingMiB": 1533.4135131835938,
     "overBudget": false
   },
-  "captureSeconds": 68.18420000076294,
+  "captureSeconds": 81.54829999923706,
   "url": "http://localhost:4184/?layout=overlap&capture=128&views=12&pitch=30&depth=3&leaves=8&trees=0&groves=0&variants=1",
-  "timestamp": "2026-12-20T03:12:34.812Z"
+  "timestamp": "2026-12-20T12:48:17.800Z"
 }

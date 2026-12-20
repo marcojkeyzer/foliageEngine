@@ -1,0 +1,120 @@
+{
+  "timestamp": "2026-12-20T12:46:06.010Z",
+  "url": "http://localhost:4184/?depth=3&leaves=8&trees=1&groves=0&variants=1&capture=64&views=4&pitch=45&compression=off",
+  "budgetFailure": {
+    "ready": true,
+    "capturing": false,
+    "error": {
+      "name": "CaptureError",
+      "code": "CAPTURE_FAILED",
+      "asset": "forest",
+      "view": null,
+      "stage": "budget",
+      "underlyingError": "Capture budget rejected: plan needs 11798.7 MiB (6726.0 fallback + 5072.8 transient; 6726.0 expected GPU retained) for 1 assets, above the 128 MiB limit. Lower capture resolution, yaw/pitch density, or variants.",
+      "fallback": "Capture rejected before allocation; existing full 3D geometry remains active",
+      "message": "Capture failed · asset: forest · all views · stage: budget · Capture budget rejected: plan needs 11798.7 MiB (6726.0 fallback + 5072.8 transient; 6726.0 expected GPU retained) for 1 assets, above the 128 MiB limit. Lower capture resolution, yaw/pitch density, or variants.",
+      "stack": "CaptureError: Capture failed · asset: forest · all views · stage: budget · Capture budget rejected: plan needs 11798.7 MiB (6726.0 fallback + 5072.8 transient; 6726.0 expected GPU retained) for 1 assets, above the 128 MiB limit. Lower capture resolution, yaw/pitch density, or variants.\n    at Forest._captureAll (http://localhost:4184/src/forest.js?t=1797770481413:612:13)\n    at Forest.rebuild (http://localhost:4184/src/forest.js?t=1797770481413:130:29)\n    at Object.requestRebuild [as rebuild] (http://localhost:4184/src/main.js?t=1797770481415:839:14)\n    at pptr:evaluate;file%3A%2F%2F%2FC%3A%2FUsers%2Fmarco.keyzer%2Fpersonal-git%2Ffoliage%2Fscripts%2Fvalidate-diagnostics.mjs%3A35%3A36:18:15"
+    },
+    "status": "capture failed · full geometry remains active · use Retry capture",
+    "panelVisible": true,
+    "details": "Asset: forest\nView: all / not view-specific\nStage: budget\nError: Capture budget rejected: plan needs 11798.7 MiB (6726.0 fallback + 5072.8 transient; 6726.0 expected GPU retained) for 1 assets, above the 128 MiB limit. Lower capture resolution, yaw/pitch density, or variants.\nFallback: Capture rejected before allocation; existing full 3D geometry remains active",
+    "retryVisible": true,
+    "fallbackGeometry": {
+      "enabled": true,
+      "heroVisible": true,
+      "rawGroupVisible": true,
+      "rawClones": 1,
+      "allClonesVisible": true,
+      "expectedLeaves": 7018,
+      "reportedLeaves": 7018
+    }
+  },
+  "viewFailure": {
+    "error": {
+      "name": "CaptureError",
+      "code": "CAPTURE_FAILED",
+      "asset": "tree[0] (diagnostic fixture)",
+      "view": 7,
+      "stage": "readback-color",
+      "underlyingError": "Injected readback failure: INVALID_OPERATION",
+      "fallback": null,
+      "message": "Capture failed · asset: tree[0] (diagnostic fixture) · view 7 · stage: readback-color · Injected readback failure: INVALID_OPERATION",
+      "stack": "CaptureError: Capture failed · asset: tree[0] (diagnostic fixture) · view 7 · stage: readback-color · Injected readback failure: INVALID_OPERATION\n    at asCaptureError (http://localhost:4184/src/captureDiagnostics.js?t=1797769727386:32:10)\n    at Forest._reportCaptureError (http://localhost:4184/src/forest.js?t=1797770481413:509:24)\n    at pptr:evaluate;file%3A%2F%2F%2FC%3A%2FUsers%2Fmarco.keyzer%2Fpersonal-git%2Ffoliage%2Fscripts%2Fvalidate-diagnostics.mjs%3A78%3A34:6:16"
+    },
+    "details": "Asset: tree[0] (diagnostic fixture)\nView: 7\nStage: readback-color\nError: Injected readback failure: INVALID_OPERATION\nFallback: full 3D geometry remains active"
+  },
+  "fallback": {
+    "reports": [
+      {
+        "asset": "tree[0] (diagnostic fixture)",
+        "view": 7,
+        "stage": "compression",
+        "underlyingError": "Injected codec failure",
+        "fallback": "RGBA8 uncompressed color/coverage array"
+      }
+    ],
+    "details": "tree[0] (diagnostic fixture) · view 7 · compression\nInjected codec failure\nFallback: RGBA8 uncompressed color/coverage array"
+  },
+  "retry": {
+    "ready": true,
+    "capturing": false,
+    "captures": 1,
+    "panelHidden": true,
+    "fallbackCleared": true,
+    "autoCards": 2,
+    "configuredCaptureLimit": 256,
+    "configuredTotalLimit": 1024,
+    "reportedCaptureLimit": 256,
+    "reportedTotalLimit": 1024,
+    "validationAccepted": true,
+    "rejectionReason": ""
+  },
+  "actualFallback": {
+    "ready": true,
+    "capturing": false,
+    "lastError": null,
+    "fallbacks": [
+      {
+        "asset": "tree[0] (tree view 1)",
+        "view": null,
+        "stage": "compression",
+        "underlyingError": "Capture stage 'compression initialization' timed out after 100 ms.",
+        "fallback": "RGBA8 uncompressed color/coverage array"
+      }
+    ],
+    "compression": [
+      "rgba8"
+    ],
+    "fallbackCleared": true,
+    "panelVisible": true,
+    "details": "tree[0] (tree view 1) · view all · compression\nCapture stage 'compression initialization' timed out after 100 ms.\nFallback: RGBA8 uncompressed color/coverage array"
+  },
+  "retryAfterFallback": {
+    "ready": true,
+    "capturing": false,
+    "captures": 1,
+    "panelHidden": true,
+    "fallbackCleared": true
+  },
+  "consoleMessages": [
+    {
+      "type": "error",
+      "text": "[foliage capture] [object Object] Error: Capture budget rejected: plan needs 11798.7 MiB (6726.0 fallback + 5072.8 transient; 6726.0 expected GPU retained) for 1 assets, above the 128 MiB limit. Lower capture resolution, yaw/pitch density, or variants."
+    },
+    {
+      "type": "error",
+      "text": "[foliage capture] [object Object] Error: Injected readback failure: INVALID_OPERATION"
+    }
+  ],
+  "checks": {
+    "actionableBudgetError": true,
+    "failureStopsProgress": true,
+    "fullGeometryFallbackIsVisible": true,
+    "viewErrorHasAllFields": true,
+    "fallbackIsVisible": true,
+    "retryRecovers": true,
+    "memoryControlsAreLive": true,
+    "actualCodecTimeoutUsesVisibleRgbaFallback": true,
+    "retryAfterCodecFallbackRecovers": true
+  }
+}

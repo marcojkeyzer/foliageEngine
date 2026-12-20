@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-19T23:53:48.311Z",
+  "timestamp": "2026-12-20T12:52:30.434Z",
   "url": "http://localhost:4184/?forest=0&depth=3&leaves=8",
   "modes": {
     "1024": {
@@ -33,15 +33,28 @@
           "textureCpuBytes": 4456448,
           "textureGpuBytes": 5941924,
           "shadowBytes": 8388608,
-          "geometries": 18,
+          "geometryBuffers": 18,
           "textures": 5
         },
         "transientBytes": 0,
         "transientMiB": 0,
+        "captureBytes": 0,
+        "captureMiB": 0,
+        "capturePeakBytes": 0,
+        "capturePeakMiB": 0,
+        "captureLimitMiB": 1536,
+        "capturePlannedPeakMiB": 0,
+        "captureOverBudget": false,
+        "captureRejection": "",
         "totalBytes": 20119612,
         "totalMiB": 19.187557220458984,
+        "totalPeakBytes": 145948732,
+        "totalPeakMiB": 139.18755722045898,
+        "totalPlannedPeakMiB": 0,
         "limitMiB": 2048,
-        "overBudget": false
+        "overBudget": false,
+        "totalRejection": "",
+        "rejectionReason": ""
       }
     },
     "2048": {
@@ -75,15 +88,28 @@
           "textureCpuBytes": 4456448,
           "textureGpuBytes": 5941924,
           "shadowBytes": 33554432,
-          "geometries": 18,
+          "geometryBuffers": 18,
           "textures": 5
         },
         "transientBytes": 0,
         "transientMiB": 0,
+        "captureBytes": 0,
+        "captureMiB": 0,
+        "capturePeakBytes": 0,
+        "capturePeakMiB": 0,
+        "captureLimitMiB": 1536,
+        "capturePlannedPeakMiB": 0,
+        "captureOverBudget": false,
+        "captureRejection": "",
         "totalBytes": 45285436,
         "totalMiB": 43.187557220458984,
+        "totalPeakBytes": 145948732,
+        "totalPeakMiB": 139.18755722045898,
+        "totalPlannedPeakMiB": 0,
         "limitMiB": 2048,
-        "overBudget": false
+        "overBudget": false,
+        "totalRejection": "",
+        "rejectionReason": ""
       }
     },
     "4096": {
@@ -117,21 +143,34 @@
           "textureCpuBytes": 4456448,
           "textureGpuBytes": 5941924,
           "shadowBytes": 134217728,
-          "geometries": 18,
+          "geometryBuffers": 18,
           "textures": 5
         },
         "transientBytes": 0,
         "transientMiB": 0,
+        "captureBytes": 0,
+        "captureMiB": 0,
+        "capturePeakBytes": 0,
+        "capturePeakMiB": 0,
+        "captureLimitMiB": 1536,
+        "capturePlannedPeakMiB": 0,
+        "captureOverBudget": false,
+        "captureRejection": "",
         "totalBytes": 145948732,
         "totalMiB": 139.18755722045898,
+        "totalPeakBytes": 145948732,
+        "totalPeakMiB": 139.18755722045898,
+        "totalPlannedPeakMiB": 0,
         "limitMiB": 2048,
-        "overBudget": false
+        "overBudget": false,
+        "totalRejection": "",
+        "rejectionReason": ""
       }
     }
   },
   "visual": {
-    "2048Vs4096": 1.8524751067596081,
-    "1024Vs4096": 3.6173675716117306,
-    "1024Vs2048": 2.456681742754886
+    "2048Vs4096": 2.0483147027966973,
+    "1024Vs4096": 3.7617005469987914,
+    "1024Vs2048": 2.6664787632210754
   }
 }

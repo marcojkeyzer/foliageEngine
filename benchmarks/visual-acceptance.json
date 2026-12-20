@@ -1,0 +1,79 @@
+{
+  "timestamp": "2026-12-20T13:08:47.196Z",
+  "status": "accepted at intended LOD screen sizes",
+  "reviewMethod": "Visual inspection of the rendered PNG contact sheets, with RMSE and frame/memory metrics used as supporting evidence rather than as the acceptance criterion.",
+  "accepted": [
+    {
+      "view": "near overlap, 504.91 projected pixels, LOD 0",
+      "images": [
+        "benchmarks/screenshots/distance-near-sheet.png"
+      ],
+      "result": "Auto LOD selects the real models and matches raw 3D exactly (0 RMSE). Forced close cards are diagnostic only and are not accepted as a close-up replacement."
+    },
+    {
+      "view": "middle overlap and angle boundary, 63.40 projected pixels, LOD 1.01",
+      "images": [
+        "benchmarks/screenshots/distance-middle-sheet.png"
+      ],
+      "result": "Accepted. Raw, sharp, coverage-safe blended, and Auto cards retain comparable crown density and overlap without translucent double images. RMSE is 3.80–4.86; minor silhouette/parallax differences remain."
+    },
+    {
+      "view": "far overlap and angle boundary, 42.27 projected pixels, LOD 1.60",
+      "images": [
+        "benchmarks/screenshots/distance-far-sheet.png"
+      ],
+      "result": "Accepted. Resolution reduction is not visible as a discrete tier pop in the tested stills, leaf density remains comparable, and RMSE is 2.46–3.19."
+    },
+    {
+      "view": "single-tree baked ASTC/RGBA8 and legacy relightable far view",
+      "images": [
+        "benchmarks/screenshots/compression-astc-raw.png",
+        "benchmarks/screenshots/compression-astc-impostor.png",
+        "benchmarks/screenshots/compression-rgba8-impostor.png",
+        "benchmarks/screenshots/relit-validation-impostor.png"
+      ],
+      "result": "Accepted after restoring mipmapped capture filtering and aligning relightable capture coverage. Earlier sparse-crown renders were rejected and are not the final artifacts."
+    },
+    {
+      "view": "close two-tree overlap",
+      "images": [
+        "benchmarks/screenshots/overlap-sheet.png"
+      ],
+      "result": "Auto LOD is accepted because it deliberately keeps this close overlapping case on full geometry (0 RMSE). Forced flat cards retain expected close-range parallax/stacking differences and are not claimed to be equivalent."
+    },
+    {
+      "view": "grove overview",
+      "images": [
+        "benchmarks/screenshots/grove-composed.png",
+        "benchmarks/screenshots/grove-bakedGroves.png"
+      ],
+      "result": "Accepted for the intended overview distance. Baked grove flattening causes local silhouette/shadow differences (5.75 RMSE), but there is no translucent crossfade or unintended full-model leaf thinning."
+    },
+    {
+      "view": "non-MSAA fallback",
+      "images": [
+        "benchmarks/screenshots/no-msaa-smoke.png"
+      ],
+      "result": "Accepted as a fallback: full models retain all leaf instances with scale-aware hashed coverage and cards remain opaque/depth-writing. Edge quality is necessarily rougher than MSAA."
+    },
+    {
+      "view": "temporal handoff, continuous-mip, and angle-boundary camera paths",
+      "images": [
+        "benchmarks/screenshots/transition-handoff.png",
+        "benchmarks/screenshots/transition-continuous-mip.png",
+        "benchmarks/screenshots/transition-angle-sharp.png",
+        "benchmarks/screenshots/transition-angle-blended.png"
+      ],
+      "result": "Accepted on the tested paths. Exactly one full-to-card handoff occurred without oscillation. Continuous-mip maximum consecutive Auto/raw RMSE was 6.94/8.58 with 0.16/255 maximum Auto luminance jump. Sharp and blended angle maxima were 6.29/7.34 and 6.77/7.34 Auto/raw RMSE. The deliberate handoff reached 13.38 RMSE with a 0.68/255 mean-luminance jump at the transition; no visible pop or ghosting was found in the sheet, but it is not pixel-identical to raw geometry."
+    }
+  ],
+  "remainingLimits": [
+    "Orthographic cards do not reproduce close perspective parallax or every overlapping branch order.",
+    "Finite angular captures can change silhouettes at boundaries; sharp and coverage-safe blended modes avoid fractional crossfade ghosting but are not pixel-identical to geometry.",
+    "Consecutive-frame camera paths cover the tested handoff, mip, and angle routes, not every GPU or motion sequence. Hardware-GPU motion review remains recommended."
+  ],
+  "operationalAcceptance": {
+    "artifact": "benchmarks/diagnostics-validation.json",
+    "result": "Passed: actionable asset/view/stage/cause errors, visible full-geometry fallback at distance, actual codec-timeout to usable RGBA8 fallback, live memory limits, and successful Retry recovery."
+  }
+}

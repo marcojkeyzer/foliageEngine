@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { compressArrayTexture } from './textureCompression.js';
+import { withCaptureTimeout, assertWebGLSuccess } from './captureDiagnostics.js';
+import { bleedTransparentColors } from './impostorAlpha.js';
 
 const nextFrame = () => new Promise((resolve) => {
   let settled = false;
@@ -66,6 +68,7 @@ export function makeArrayTexture(data, tile, views, name, colorSpace, anisotropy
 export class ImpostorCapture {
   constructor(mainRenderer, windUniforms, {
     tile = 256, views = 24, pitchStep = 15, alphaTest = 0.18, compression = null,
+    stageTimeout = 120000,
   } = {}) {
     this.mainRenderer = mainRenderer;
     this.tile = tile;
@@ -74,6 +77,9 @@ export class ImpostorCapture {
     this.pitchRings = pitchRingCount(pitchStep);
     this.alphaTest = alphaTest;
     this.compression = compression;
+    this.stageTimeout = stageTimeout;
+    this.fallbacks = [];
+    this.activeView = null;
     this.viewDirections = createSphericalViews(views, pitchStep);
     this.views = this.viewDirections.length;
     this.renderer = new THREE.WebGLRenderer({
@@ -93,9 +99,21 @@ export class ImpostorCapture {
     this.anisotropy = Math.min(8, mainRenderer.capabilities.getMaxAnisotropy());
   }
 
-  async capture(albedoObject, normalObject, box, onView, shouldCancel = () => false) {
+  _recordFallback(stage, error) {
+    this.fallbacks.push({
+      view: this.activeView, stage, error, fallback: 'RGBA8 uncompressed albedo/normal arrays',
+    });
+  }
+
+  drainFallbacks() {
+    return this.fallbacks.splice(0);
+  }
+
+  async capture(albedoObject, normalObject, box, onView, shouldCancel = () => false, onStage = null) {
+    this.fallbacks.length = 0;
     // Let newly updated full geometry paint before starting background work.
-    await nextFrame();
+    onStage?.({ view: null, stage: 'frame-yield' });
+    await withCaptureTimeout(nextFrame(), 'frame yield', this.stageTimeout);
     if (shouldCancel()) {
       this._disposeObjects([albedoObject, normalObject]);
       return null;
@@ -118,6 +136,7 @@ export class ImpostorCapture {
     try {
       for (let view = 0; view < this.views; view++) {
         if (shouldCancel()) return null;
+        this.activeView = view;
         const direction = this.viewDirections[view].direction;
         camera.position.copy(center).addScaledVector(direction, distance);
         camera.up.copy(Math.abs(direction.y) > 0.999 ? POLE_UP : WORLD_UP);
@@ -127,18 +146,27 @@ export class ImpostorCapture {
 
         albedoObject.visible = true;
         normalObject.visible = false;
+        onStage?.({ view, stage: 'render-albedo' });
         this.renderer.render(this.scene, camera);
+        assertWebGLSuccess(gl, 'albedo render');
+        onStage?.({ view, stage: 'readback-albedo' });
         gl.readPixels(0, 0, this.tile, this.tile, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        assertWebGLSuccess(gl, 'albedo readback');
         albedoData.set(pixels, layerOffset);
 
         albedoObject.visible = false;
         normalObject.visible = true;
+        onStage?.({ view, stage: 'render-normal' });
         this.renderer.render(this.scene, camera);
+        assertWebGLSuccess(gl, 'normal render');
+        onStage?.({ view, stage: 'readback-normal' });
         gl.readPixels(0, 0, this.tile, this.tile, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        assertWebGLSuccess(gl, 'normal readback');
         normalData.set(pixels, layerOffset);
 
         onView?.(view);
-        await nextFrame();
+        onStage?.({ view, stage: 'frame-yield' });
+        await withCaptureTimeout(nextFrame(), 'frame yield', this.stageTimeout);
       }
       if (shouldCancel()) return null;
     } finally {
@@ -146,19 +174,33 @@ export class ImpostorCapture {
       this._disposeObjects([albedoObject, normalObject]);
     }
 
+    onStage?.({ view: null, stage: 'edge-filter' });
+    bleedTransparentColors(albedoData, this.tile, this.tile, this.views, { iterations: 3 });
+    bleedTransparentColors(normalData, this.tile, this.tile, this.views, { iterations: 3 });
     let albedoTexture = null;
     let normalTexture = null;
+    this.activeView = null;
+    onStage?.({ view: null, stage: 'compression' });
+    const compressionProgress = (stage) => (layer, total) => onStage?.({
+      view: layer - 1, stage, stageDone: layer, stageTotal: total,
+    });
+    const compressionStart = (stage) => (layer, total) => {
+      this.activeView = layer;
+      onStage?.({ view: layer, stage, stageDone: layer, stageTotal: total });
+    };
     if (this.compression) {
       try {
         albedoTexture = await compressArrayTexture(
           albedoData, this.tile, this.views, 'foliage-albedo-mask',
           THREE.SRGBColorSpace, this.anisotropy, this.mainRenderer, this.compression,
-          undefined, shouldCancel
+          compressionProgress('compression-albedo'), shouldCancel, this.stageTimeout,
+          compressionStart('compression-albedo')
         );
         normalTexture = await compressArrayTexture(
           normalData, this.tile, this.views, 'foliage-world-normal-coverage',
           THREE.NoColorSpace, this.anisotropy, this.mainRenderer, this.compression,
-          undefined, shouldCancel
+          compressionProgress('compression-normal'), shouldCancel, this.stageTimeout,
+          compressionStart('compression-normal')
         );
       } catch (error) {
         albedoTexture?.dispose();
@@ -167,6 +209,7 @@ export class ImpostorCapture {
         normalTexture = null;
         if (error.code === 'CAPTURE_CANCELLED') throw error;
         console.warn('Relightable texture compression failed; using RGBA8 for both arrays.', error);
+        this._recordFallback('compression', error);
       }
     }
     if (!albedoTexture) {
@@ -184,10 +227,12 @@ export class ImpostorCapture {
     }
     // Upload once and release both CPU copies immediately. Export reads the
     // base levels back from the GPU only when the user requests a package.
+    onStage?.({ view: null, stage: 'upload' });
     this.mainRenderer.initTexture(albedoTexture);
     this.mainRenderer.initTexture(normalTexture);
     albedoTexture.image.data = null;
     normalTexture.image.data = null;
+    onStage?.({ view: null, stage: 'complete' });
     return {
       texture: albedoTexture, albedoTexture, normalTexture,
       pixelData: null,
@@ -195,6 +240,7 @@ export class ImpostorCapture {
       pitchStep: this.pitchStep, pitchRings: this.pitchRings,
       tile: this.tile, alphaTest: this.alphaTest,
       lightingMode: 'relit', lighting: null,
+      alphaHandling: 'coverage-preserving-edge-bleed-v1',
       compression: albedoTexture.userData.compression || 'rgba8',
       normalCompression: normalTexture.userData.compression || 'rgba8',
       package: null, packagePromise: null,
@@ -501,6 +547,7 @@ export class ImpostorBatch {
       depthWrite: true,
       depthTest: true,
       alphaToCoverage,
+      alphaHash: !alphaToCoverage,
       alphaTest: 0,
       uniforms: {
         ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
@@ -518,6 +565,7 @@ export class ImpostorBatch {
       `,
       fragmentShader: /* glsl */`
         #include <common>
+        #include <alphahash_pars_fragment>
         #include <fog_pars_fragment>
         ${SPHERICAL_FRAGMENT_PARS}
         uniform vec3 uSunDirection;
@@ -533,12 +581,13 @@ export class ImpostorBatch {
 
         void main() {
           FoliageGBuffer g = foliageGBuffer();
-          float cutoff = mix(uAlphaTest, 0.16, smoothstep(70.0, 200.0, vImpostorDepth));
+          float cutoff = uAlphaTest;
           #ifdef FOLIAGE_ALPHA_TO_COVERAGE
             if (g.coverage < cutoff) discard;
           #else
-            // Opaque fallback: never alpha-sort overlapping cards.
-            if (g.coverage < max(cutoff, 0.5)) discard;
+            // Scale-aware hashed coverage preserves distant leaf density without
+            // transparent sorting or a distance-increasing cutout threshold.
+            if (g.coverage < cutoff || g.coverage < getAlphaHashThreshold(vWorldPosition)) discard;
           #endif
 
           vec3 N = foliageRotateY(normalize(g.normal), vInstanceYaw);
@@ -576,8 +625,10 @@ export class ImpostorBatch {
       depthPacking: THREE.RGBADepthPacking,
       alphaTest: 0,
       side: THREE.DoubleSide,
-      defines: sharpViews ? { FOLIAGE_SHARP_VIEWS: 1 } : {},
     });
+    this.depthMaterial.defines = {
+      ...(sharpViews ? { FOLIAGE_SHARP_VIEWS: 1 } : {}),
+    };
     this.depthMaterial.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.depthUniforms);
       shader.vertexShader = shader.vertexShader
@@ -619,6 +670,8 @@ export class ImpostorBatch {
 
   setSharpViews(sharp) {
     this.sharpViews = sharp;
+    this.material.defines ||= {};
+    this.depthMaterial.defines ||= {};
     if (sharp) {
       this.material.defines.FOLIAGE_SHARP_VIEWS = 1;
       this.depthMaterial.defines.FOLIAGE_SHARP_VIEWS = 1;
@@ -663,16 +716,23 @@ export class ImpostorBatch {
 
   setItems(items) {
     const count = Math.min(items.length, this.capacity);
-    for (let i = 0; i < count; i++) {
-      const item = items[i];
-      this.dummy.position.copy(item.position);
-      this.dummy.rotation.set(0, item.yaw, 0);
-      this.dummy.scale.setScalar(item.scale);
-      this.dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, this.dummy.matrix);
+    let unchanged = this._items?.length === count;
+    for (let i = 0; unchanged && i < count; i++) {
+      unchanged = items[i] === this._items[i];
+    }
+    if (!unchanged) {
+      for (let i = 0; i < count; i++) {
+        const item = items[i];
+        this.dummy.position.copy(item.position);
+        this.dummy.rotation.set(0, item.yaw, 0);
+        this.dummy.scale.setScalar(item.scale);
+        this.dummy.updateMatrix();
+        this.mesh.setMatrixAt(i, this.dummy.matrix);
+      }
+      this._items = items.slice(0, count);
+      this.mesh.instanceMatrix.needsUpdate = true;
     }
     this.mesh.count = count;
-    this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.visible = count > 0 && !!this.capture?.normalTexture;
   }
 

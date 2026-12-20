@@ -3,10 +3,11 @@
     "stats": {
       "ready": true,
       "capturing": false,
+      "fullGeometryFallback": false,
       "heroLeaves": 3509,
       "triangles": 113216,
       "drawCalls": 6,
-      "fps": 5.086469990238287,
+      "fps": 5.202688055495339,
       "benchmarkMode": "auto",
       "captureMemory": {
         "mb": 0.073272705078125,
@@ -26,9 +27,11 @@
         "assets": 1,
         "budgetMiB": 1536,
         "budgetBytes": 1610612736,
-        "remainingMiB": 1535.9267272949219,
+        "remainingMiB": 1535.8534545898438,
         "overBudget": false
       },
+      "captureError": null,
+      "captureFallbacks": [],
       "memory": {
         "captures": {
           "mb": 0.073272705078125,
@@ -48,7 +51,7 @@
           "assets": 1,
           "budgetMiB": 1536,
           "budgetBytes": 1610612736,
-          "remainingMiB": 1535.9267272949219,
+          "remainingMiB": 1535.8534545898438,
           "overBudget": false
         },
         "scene": {
@@ -60,32 +63,52 @@
           "textureGpuBytes": 5941924,
           "shadowBytes": 8388608,
           "geometryBuffers": 38,
-          "textures": 6
+          "textures": 5
         },
         "transientBytes": 0,
         "transientMiB": 0,
+        "captureBytes": 153664,
+        "captureMiB": 0.14654541015625,
+        "capturePeakBytes": 277335072,
+        "capturePeakMiB": 264.4873352050781,
+        "captureLimitMiB": 1536,
+        "capturePlannedPeakMiB": 264.7789840698242,
+        "captureOverBudget": false,
+        "captureRejection": "",
         "totalBytes": 20274908,
         "totalMiB": 19.33565902709961,
+        "totalPeakBytes": 297456316,
+        "totalPeakMiB": 283.6764488220215,
+        "totalPlannedPeakMiB": 283.9680976867676,
         "limitMiB": 2048,
-        "overBudget": false
+        "overBudget": false,
+        "totalRejection": "",
+        "rejectionReason": ""
       },
       "hero": "full",
       "fullTrees": 0,
       "treeCards": 0,
       "groveCards": 0,
       "representedTrees": 1,
-      "capturedAssets": 1
+      "capturedAssets": 1,
+      "fullLeafInstances": 3509,
+      "impostorLodMin": 0,
+      "impostorLodMax": 0,
+      "impostorLodAverage": 0
     },
     "mode": "baked",
     "captureStats": {
-      "lastDurationMs": 5064.89999961853,
+      "lastDurationMs": 4957.39999961853,
       "totalViews": 14,
       "completedViews": 14,
       "estimatedBytes": 76832,
       "transientBytes": 0,
       "peakBytes": 277640888,
-      "sceneBytes": 20121244,
       "totalPeakBytes": 297762132,
+      "sceneBytes": 20121244,
+      "lastError": null,
+      "rejectionReason": "",
+      "fallbacks": [],
       "fallbackBytes": 305816
     },
     "captures": [
@@ -103,8 +126,8 @@
   "storage": {
     "readbackExact": true,
     "roundTripExact": true,
-    "exportBytes": 18303,
-    "reexportBytes": 18303,
+    "exportBytes": 20029,
+    "reexportBytes": 20029,
     "zipSignature": "PK\u0003\u0004",
     "importedCaptures": 1,
     "importedModes": [
@@ -123,10 +146,10 @@
   "comparison": {
     "width": 900,
     "height": 700,
-    "rmse": 23.908772271582485,
-    "rawMeanLuminance": 135.31057990787542,
-    "bakedMeanLuminance": 137.07873380784702,
-    "differentFraction": 0.16977777777777778,
+    "rmse": 26.437642886151206,
+    "rawMeanLuminance": 134.18585737680425,
+    "bakedMeanLuminance": 130.57538321437562,
+    "differentFraction": 0.17697460317460317,
     "treeOnly": false,
     "maskedRmse": null,
     "maskedRawLuminance": null,
@@ -150,7 +173,7 @@
       "assets": 1,
       "budgetMiB": 1536,
       "budgetBytes": 1610612736,
-      "remainingMiB": 1535.9267272949219,
+      "remainingMiB": 1535.8534545898438,
       "overBudget": false
     }
   },
@@ -180,7 +203,7 @@
         "assets": 1,
         "budgetMiB": 1536,
         "budgetBytes": 1610612736,
-        "remainingMiB": 1535.9267272949219,
+        "remainingMiB": 1535.8534545898438,
         "overBudget": false
       },
       "scene": {
@@ -196,10 +219,23 @@
       },
       "transientBytes": 0,
       "transientMiB": 0,
+      "captureBytes": 153664,
+      "captureMiB": 0.14654541015625,
+      "capturePeakBytes": 277335072,
+      "capturePeakMiB": 264.4873352050781,
+      "captureLimitMiB": 1536,
+      "capturePlannedPeakMiB": 264.7789840698242,
+      "captureOverBudget": false,
+      "captureRejection": "",
       "totalBytes": 20274908,
       "totalMiB": 19.33565902709961,
+      "totalPeakBytes": 297456316,
+      "totalPeakMiB": 283.6764488220215,
+      "totalPlannedPeakMiB": 283.9680976867676,
       "limitMiB": 2048,
-      "overBudget": false
+      "overBudget": false,
+      "totalRejection": "",
+      "rejectionReason": ""
     }
   }
 }

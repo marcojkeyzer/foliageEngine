@@ -5,6 +5,8 @@ import {
   SPHERICAL_VERTEX_PARS,
 } from './impostors.js';
 import { createCaptureArrayTexture } from './textureCompression.js';
+import { withCaptureTimeout, assertWebGLSuccess } from './captureDiagnostics.js';
+import { bleedTransparentColors } from './impostorAlpha.js';
 
 const nextFrame = () => new Promise((resolve) => {
   let settled = false;
@@ -74,7 +76,7 @@ export class BakedImpostorCapture {
   constructor(mainRenderer, windUniforms, {
     tile = 256, views = 24, pitchStep = 15, alphaTest = 0.42,
     runtimeAlphaTest = 0.02, lights, compression = null, distance = null,
-    selfShadows = false,
+    selfShadows = false, stageTimeout = 120000,
   } = {}) {
     if (!lights) throw new Error('Baked impostor capture requires the scene lighting state.');
     this.mainRenderer = mainRenderer;
@@ -90,6 +92,9 @@ export class BakedImpostorCapture {
     this.compression = compression;
     this.referenceDistance = distance;
     this.selfShadows = selfShadows;
+    this.stageTimeout = stageTimeout;
+    this.fallbacks = [];
+    this.activeView = null;
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -150,10 +155,22 @@ export class BakedImpostorCapture {
     this.ambient.intensity = state.ambient.intensity;
   }
 
+  _recordFallback(stage, error) {
+    this.fallbacks.push({
+      view: this.activeView, stage, error, fallback: 'RGBA8 uncompressed color/coverage array',
+    });
+  }
+
+  drainFallbacks() {
+    return this.fallbacks.splice(0);
+  }
+
   // Keep the same call signature as ImpostorCapture so Forest can select the
   // baker without duplicating its scheduling and cancellation logic.
-  async capture(albedoObject, normalObject, box, onView, shouldCancel = () => false) {
-    await nextFrame();
+  async capture(albedoObject, normalObject, box, onView, shouldCancel = () => false, onStage = null) {
+    this.fallbacks.length = 0;
+    onStage?.({ view: null, stage: 'frame-yield' });
+    await withCaptureTimeout(nextFrame(), 'frame yield', this.stageTimeout);
     if (shouldCancel()) {
       disposeCaptureObjects([albedoObject, normalObject]);
       return null;
@@ -175,17 +192,23 @@ export class BakedImpostorCapture {
     try {
       for (let view = 0; view < this.views; view++) {
         if (shouldCancel()) return null;
+        this.activeView = view;
         const direction = this.viewDirections[view].direction;
         camera.position.copy(center).addScaledVector(direction, distance);
         camera.up.copy(Math.abs(direction.y) > 0.999 ? POLE_UP : WORLD_UP);
         camera.lookAt(center);
         camera.updateMatrixWorld();
 
+        onStage?.({ view, stage: 'render-color' });
         this.renderer.render(this.scene, camera);
+        assertWebGLSuccess(gl, 'color render');
+        onStage?.({ view, stage: 'readback-color' });
         gl.readPixels(0, 0, this.tile, this.tile, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        assertWebGLSuccess(gl, 'color readback');
         albedoData.set(pixels, view * layerBytes);
         onView?.(view);
-        await nextFrame();
+        onStage?.({ view, stage: 'frame-yield' });
+        await withCaptureTimeout(nextFrame(), 'frame yield', this.stageTimeout);
       }
       if (shouldCancel()) return null;
     } finally {
@@ -193,16 +216,32 @@ export class BakedImpostorCapture {
       disposeCaptureObjects([albedoObject, normalObject]);
     }
 
+    onStage?.({ view: null, stage: 'edge-filter' });
+    bleedTransparentColors(albedoData, this.tile, this.tile, this.views, { iterations: 3 });
+    this.activeView = null;
+    onStage?.({ view: null, stage: 'compression' });
+    // Time out individual encoder/transcoder operations, not the whole asset:
+    // high-view bakes can legitimately take several minutes in total.
     const albedoTexture = await createCaptureArrayTexture(
       albedoData, this.tile, this.views, 'foliage-baked-color-coverage',
-      THREE.SRGBColorSpace, this.anisotropy, this.mainRenderer, this.compression, shouldCancel
+      THREE.SRGBColorSpace, this.anisotropy, this.mainRenderer, this.compression, shouldCancel,
+      (error) => this._recordFallback('compression', error), this.stageTimeout,
+      (layer, total) => onStage?.({
+        view: layer - 1, stage: 'compression', stageDone: layer, stageTotal: total,
+      }),
+      (layer, total) => {
+        this.activeView = layer;
+        onStage?.({ view: layer, stage: 'compression', stageDone: layer, stageTotal: total });
+      }
     );
+    onStage?.({ view: null, stage: 'upload' });
     if (shouldCancel()) {
       albedoTexture.dispose();
       return null;
     }
     this.mainRenderer.initTexture(albedoTexture);
     albedoTexture.image.data = null;
+    onStage?.({ view: null, stage: 'complete' });
     return {
       texture: albedoTexture,
       albedoTexture,
@@ -216,6 +255,7 @@ export class BakedImpostorCapture {
       pitchRings: this.pitchRings,
       tile: this.tile,
       projection: 'orthographic',
+      alphaHandling: 'coverage-preserving-edge-bleed-v1',
       fov: null,
       referenceDistance: distance,
       // Source materials have already applied their alpha test during the
@@ -249,6 +289,7 @@ const BAKED_FRAGMENT_PARS = /* glsl */`
   varying float vYawBlendA;
   varying float vYawBlendB;
   varying float vPitchBlend;
+  varying vec3 vWorldPosition;
 
   vec4 foliageBeautySample(float layer) {
     return textureLod(uAlbedoMap, vec3(vImpostorUv, layer), vImpostorLod);
@@ -349,6 +390,7 @@ export class BakedImpostorBatch {
       transparent: false,
       premultipliedAlpha: false,
       alphaToCoverage,
+      alphaHash: !alphaToCoverage,
       depthWrite: true,
       depthTest: true,
       uniforms: {
@@ -372,6 +414,7 @@ export class BakedImpostorBatch {
       fragmentShader: /* glsl */`
         #include <common>
         #include <packing>
+        #include <alphahash_pars_fragment>
         #include <fog_pars_fragment>
         #include <lights_pars_begin>
         #include <shadowmap_pars_fragment>
@@ -384,7 +427,7 @@ export class BakedImpostorBatch {
           #ifdef FOLIAGE_ALPHA_TO_COVERAGE
             if (baked.a < uAlphaTest) discard;
           #else
-            if (baked.a < max(uAlphaTest, 0.5)) discard;
+            if (baked.a < uAlphaTest || baked.a < getAlphaHashThreshold(vWorldPosition)) discard;
           #endif
           float shadowMask = getShadowMask();
           gl_FragColor = vec4(baked.rgb * mix(1.0, shadowMask, uSunShadowStrength), baked.a);
@@ -404,8 +447,10 @@ export class BakedImpostorBatch {
       depthPacking: THREE.RGBADepthPacking,
       alphaTest: 0,
       side: THREE.DoubleSide,
-      defines: sharpViews ? { FOLIAGE_SHARP_VIEWS: 1 } : {},
     });
+    this.depthMaterial.defines = {
+      ...(sharpViews ? { FOLIAGE_SHARP_VIEWS: 1 } : {}),
+    };
     this.depthMaterial.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.depthUniforms);
       shader.vertexShader = shader.vertexShader
@@ -447,6 +492,8 @@ export class BakedImpostorBatch {
 
   setSharpViews(sharp) {
     this.sharpViews = sharp;
+    this.material.defines ||= {};
+    this.depthMaterial.defines ||= {};
     if (sharp) {
       this.material.defines.FOLIAGE_SHARP_VIEWS = 1;
       this.depthMaterial.defines.FOLIAGE_SHARP_VIEWS = 1;
@@ -489,16 +536,23 @@ export class BakedImpostorBatch {
 
   setItems(items) {
     const count = Math.min(items.length, this.capacity);
-    for (let i = 0; i < count; i++) {
-      const item = items[i];
-      this.dummy.position.copy(item.position);
-      this.dummy.rotation.set(0, item.yaw, 0);
-      this.dummy.scale.setScalar(item.scale);
-      this.dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, this.dummy.matrix);
+    let unchanged = this._items?.length === count;
+    for (let i = 0; unchanged && i < count; i++) {
+      unchanged = items[i] === this._items[i];
+    }
+    if (!unchanged) {
+      for (let i = 0; i < count; i++) {
+        const item = items[i];
+        this.dummy.position.copy(item.position);
+        this.dummy.rotation.set(0, item.yaw, 0);
+        this.dummy.scale.setScalar(item.scale);
+        this.dummy.updateMatrix();
+        this.mesh.setMatrixAt(i, this.dummy.matrix);
+      }
+      this._items = items.slice(0, count);
+      this.mesh.instanceMatrix.needsUpdate = true;
     }
     this.mesh.count = count;
-    this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.visible = count > 0 && !!this.capture?.albedoTexture;
   }
 
