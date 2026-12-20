@@ -45,7 +45,9 @@ export function createTextureCache() {
   };
 }
 
-export function createTreeView(params, textures, uniforms = windUniforms) {
+export function createTreeView(params, textures, uniforms = windUniforms, {
+  alphaToCoverage = false,
+} = {}) {
   const { branchGeometry, leaves } = generateTree(params);
   const bakedYaw = params.bakedYaw || 0;
   if (bakedYaw !== 0) {
@@ -78,12 +80,20 @@ export function createTreeView(params, textures, uniforms = windUniforms) {
   group.add(branches);
 
   const leafTexture = textures.leaf(params.seed);
+  // A fixed 0.42 cutoff erodes minified leaf mipmaps until distant crowns
+  // lose most of their leaves. MSAA alpha-to-coverage retains their filtered
+  // coverage; the scale-aware alpha hash is the opaque, non-MSAA fallback.
+  // Both paths keep depth writes and avoid transparent leaf sorting.
   const leafMaterial = new THREE.MeshStandardMaterial({
     map: leafTexture,
-    alphaTest: 0.42,
+    alphaTest: alphaToCoverage ? 0.02 : 0,
+    alphaToCoverage,
+    alphaHash: !alphaToCoverage,
     side: THREE.DoubleSide,
     roughness: 0.62,
     metalness: 0.0,
+    transparent: false,
+    depthWrite: true,
   });
   leafMaterial.emissive = new THREE.Color(0x35521f);
   leafMaterial.emissiveMap = leafTexture;
@@ -93,7 +103,11 @@ export function createTreeView(params, textures, uniforms = windUniforms) {
   const leafDepthMaterial = new THREE.MeshDepthMaterial({
     depthPacking: THREE.RGBADepthPacking,
     map: leafTexture,
-    alphaTest: 0.42,
+    // Shadow maps have no MSAA coverage resolve. Hashing filtered alpha keeps
+    // shadow density consistent instead of applying the old distance-eroding
+    // 0.42 cutoff. The color pass remains deterministic with MSAA above.
+    alphaTest: 0,
+    alphaHash: true,
   });
   applyWind(leafDepthMaterial, uniforms);
 
@@ -117,6 +131,8 @@ export function createTreeView(params, textures, uniforms = windUniforms) {
   if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;
   group.add(leafMesh);
 
+  group.userData.leafCount = leaves.length;
+  group.userData.fullDensity = true;
   return {
     group, box, branchGeometry, branches, leafMesh, leafCount: leaves.length,
     params: { ...params },
@@ -255,18 +271,22 @@ function createCaptureNormalMaterial(map, alphaTest, side, mask, normalMap = nul
 }
 
 /* Full-geometry clones share everything except their scene nodes. Capture
-   clones instead get unlit albedo/mask or world-normal/coverage materials. */
+   clones get unlit G-buffer materials or unwinded PBR materials for a fixed-
+   lighting beauty bake. Material clones share textures but not wind patches. */
 export function cloneTreeView(asset, {
   forCapture = false, captureMode = 'albedo', alphaTest = 0.18, cull = false,
 } = {}) {
   const group = new THREE.Group();
+  group.userData.leafCount = asset.leafCount;
+  group.userData.fullDensity = true;
   const source = asset.leafMesh;
   let branchMaterial = asset.branches.material;
   let leafMaterial = source.material;
   let depthMaterial = source.customDepthMaterial;
   let captureLeafMap = null;
 
-  if (forCapture) {
+  const beautyCapture = forCapture && captureMode === 'beauty';
+  if (forCapture && !beautyCapture) {
     captureLeafMap = source.material.map.clone();
     captureLeafMap.generateMipmaps = false;
     captureLeafMap.minFilter = THREE.LinearFilter;
@@ -281,26 +301,45 @@ export function cloneTreeView(asset, {
       branchMaterial = createCaptureAlbedoMaterial(asset.branches.material.map, 0, THREE.FrontSide);
       leafMaterial = createCaptureAlbedoMaterial(captureLeafMap, alphaTest, THREE.DoubleSide);
     }
+  } else if (beautyCapture) {
+    // Material.copy() deliberately does not copy onBeforeCompile, so these
+    // clones retain the complete PBR response without the animated wind patch.
+    branchMaterial = asset.branches.material.clone();
+    leafMaterial = source.material.clone();
+    depthMaterial = source.customDepthMaterial.clone();
+    captureLeafMap = source.material.map.clone();
+    captureLeafMap.generateMipmaps = false;
+    captureLeafMap.minFilter = THREE.LinearFilter;
+    captureLeafMap.needsUpdate = true;
+    leafMaterial.map = captureLeafMap;
+    leafMaterial.emissiveMap = captureLeafMap;
+    depthMaterial.map = captureLeafMap;
+    leafMaterial.alphaTest = source.material.alphaTest;
+    depthMaterial.alphaTest = source.material.alphaTest;
   }
 
   const branches = new THREE.Mesh(asset.branches.geometry, branchMaterial);
-  branches.castShadow = !forCapture;
-  branches.receiveShadow = !forCapture;
+  branches.castShadow = !forCapture || beautyCapture;
+  branches.receiveShadow = !forCapture || beautyCapture;
   const leaves = new THREE.InstancedMesh(source.geometry, leafMaterial, source.count);
   leaves.instanceMatrix = source.instanceMatrix;
   leaves.instanceColor = source.instanceColor;
-  leaves.castShadow = !forCapture;
-  leaves.receiveShadow = !forCapture;
+  leaves.castShadow = !forCapture || beautyCapture;
+  leaves.receiveShadow = !forCapture || beautyCapture;
   leaves.customDepthMaterial = depthMaterial;
+  leaves.count = source.count; // LOD switches never thin leaf instances.
   if (cull) {
     leaves.computeBoundingSphere();
+    leaves.computeBoundingBox();
     leaves.frustumCulled = true;
   } else {
     leaves.frustumCulled = false;
   }
   group.add(branches, leaves);
   if (forCapture) {
-    group.userData.captureMaterials = [branchMaterial, leafMaterial, captureLeafMap].filter(Boolean);
+    group.userData.captureMaterials = beautyCapture
+      ? [branchMaterial, leafMaterial, depthMaterial, captureLeafMap]
+      : [branchMaterial, leafMaterial, captureLeafMap].filter(Boolean);
   }
   return group;
 }

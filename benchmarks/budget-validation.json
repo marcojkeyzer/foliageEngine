@@ -1,0 +1,11 @@
+{
+  "capture": {
+    "rejected": true,
+    "message": "Capture preset needs 11798.7 MiB peak for 1 assets (6726.0 expected retained; 6726.0 fallback + 5072.8 transient), exceeding the 128 MiB capture budget. Lower capture resolution, yaw/pitch density, or variant count."
+  },
+  "total": {
+    "rejected": true,
+    "message": "Capture peak plus scene resources needs 656.9 MiB, exceeding the 256 MiB total budget. Lower capture quality, shadow map size, geometry density, or variant count."
+  },
+  "pass": true
+}

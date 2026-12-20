@@ -1,6 +1,17 @@
 import * as THREE from 'three';
+import { compressArrayTexture } from './textureCompression.js';
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+const nextFrame = () => new Promise((resolve) => {
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    resolve();
+  };
+  const timer = setTimeout(finish, 50); // Hidden tabs must not stall capture forever.
+  requestAnimationFrame(finish);
+});
 const TAU = Math.PI * 2;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const POLE_UP = new THREE.Vector3(0, 0, -1);
@@ -54,7 +65,7 @@ export function makeArrayTexture(data, tile, views, name, colorSpace, anisotropy
 
 export class ImpostorCapture {
   constructor(mainRenderer, windUniforms, {
-    tile = 256, views = 24, pitchStep = 15, alphaTest = 0.18,
+    tile = 256, views = 24, pitchStep = 15, alphaTest = 0.18, compression = null,
   } = {}) {
     this.mainRenderer = mainRenderer;
     this.tile = tile;
@@ -62,6 +73,7 @@ export class ImpostorCapture {
     this.pitchStep = pitchStep;
     this.pitchRings = pitchRingCount(pitchStep);
     this.alphaTest = alphaTest;
+    this.compression = compression;
     this.viewDirections = createSphericalViews(views, pitchStep);
     this.views = this.viewDirections.length;
     this.renderer = new THREE.WebGLRenderer({
@@ -134,22 +146,58 @@ export class ImpostorCapture {
       this._disposeObjects([albedoObject, normalObject]);
     }
 
-    const albedoTexture = makeArrayTexture(
-      albedoData, this.tile, this.views, 'foliage-albedo-mask', THREE.SRGBColorSpace, this.anisotropy
-    );
-    const normalTexture = makeArrayTexture(
-      normalData, this.tile, this.views, 'foliage-world-normal-coverage', THREE.NoColorSpace, this.anisotropy
-    );
-    // Upload once. The capture store compresses these arrays asynchronously,
-    // then releases the CPU copies after the package is safely written.
+    let albedoTexture = null;
+    let normalTexture = null;
+    if (this.compression) {
+      try {
+        albedoTexture = await compressArrayTexture(
+          albedoData, this.tile, this.views, 'foliage-albedo-mask',
+          THREE.SRGBColorSpace, this.anisotropy, this.mainRenderer, this.compression,
+          undefined, shouldCancel
+        );
+        normalTexture = await compressArrayTexture(
+          normalData, this.tile, this.views, 'foliage-world-normal-coverage',
+          THREE.NoColorSpace, this.anisotropy, this.mainRenderer, this.compression,
+          undefined, shouldCancel
+        );
+      } catch (error) {
+        albedoTexture?.dispose();
+        normalTexture?.dispose();
+        albedoTexture = null;
+        normalTexture = null;
+        if (error.code === 'CAPTURE_CANCELLED') throw error;
+        console.warn('Relightable texture compression failed; using RGBA8 for both arrays.', error);
+      }
+    }
+    if (!albedoTexture) {
+      albedoTexture = makeArrayTexture(
+        albedoData, this.tile, this.views, 'foliage-albedo-mask', THREE.SRGBColorSpace, this.anisotropy
+      );
+      normalTexture = makeArrayTexture(
+        normalData, this.tile, this.views, 'foliage-world-normal-coverage', THREE.NoColorSpace, this.anisotropy
+      );
+    }
+    if (shouldCancel()) {
+      albedoTexture.dispose();
+      normalTexture.dispose();
+      return null;
+    }
+    // Upload once and release both CPU copies immediately. Export reads the
+    // base levels back from the GPU only when the user requests a package.
     this.mainRenderer.initTexture(albedoTexture);
     this.mainRenderer.initTexture(normalTexture);
+    albedoTexture.image.data = null;
+    normalTexture.image.data = null;
     return {
       texture: albedoTexture, albedoTexture, normalTexture,
-      pixelData: { albedo: albedoData, normal: normalData },
+      pixelData: null,
       center, size: worldSize, views: this.views, yawViews: this.yawViews,
       pitchStep: this.pitchStep, pitchRings: this.pitchRings,
       tile: this.tile, alphaTest: this.alphaTest,
+      lightingMode: 'relit', lighting: null,
+      compression: albedoTexture.userData.compression || 'rgba8',
+      normalCompression: normalTexture.userData.compression || 'rgba8',
+      package: null, packagePromise: null,
     };
   }
 
@@ -171,7 +219,7 @@ export class ImpostorCapture {
    Shared spherical projection
    ============================================================ */
 
-const SPHERICAL_VERTEX_PARS = /* glsl */`
+export const SPHERICAL_VERTEX_PARS = /* glsl */`
   uniform vec3 uLocalCenter;
   uniform float uSize;
   uniform float uYawViews;
@@ -180,7 +228,12 @@ const SPHERICAL_VERTEX_PARS = /* glsl */`
   uniform vec3 uParallelDirection;
   uniform float uTime;
   uniform float uWindStrength;
+  uniform float uTileSize;
+  uniform float uTexelsPerPixel;
+  uniform float uViewportHeight;
+  uniform float uMaxLod;
   varying vec2 vImpostorUv;
+  varying float vImpostorLod;
   varying float vImpostorDepth;
   varying float vLayerA;
   varying float vLayerB;
@@ -215,7 +268,18 @@ const SPHERICAL_VERTEX_PARS = /* glsl */`
     float lower = mod(floor(position), count);
     a = offset + lower;
     b = offset + mod(lower + 1.0, count);
-    blend = count > 1.5 ? smoothstep(0.15, 0.85, fract(position)) : 0.0;
+    #ifdef FOLIAGE_SHARP_VIEWS
+      blend = count > 1.5 ? step(0.5, fract(position)) : 0.0;
+    #else
+      blend = count > 1.5 ? smoothstep(0.15, 0.85, fract(position)) : 0.0;
+    #endif
+  }
+
+  float foliageProjectedLod(float size, float centerDepth) {
+    float focalPixels = projectionMatrix[1][1] * 0.5 * uViewportHeight;
+    float projectedPixels = size * focalPixels / max(0.1, centerDepth);
+    float lod = log2(max(1.0, uTileSize * uTexelsPerPixel / max(0.0001, projectedPixels)));
+    return clamp(lod, 0.0, uMaxLod);
   }
 
   vec4 foliageImpostorProject(vec3 position) {
@@ -235,7 +299,11 @@ const SPHERICAL_VERTEX_PARS = /* glsl */`
     float ringPosition = clamp((pitch + 0.5 * PI) / uPitchStep, 0.0, uPitchRings + 0.9999);
     float ringA = floor(ringPosition);
     float ringB = min(ringA + 1.0, uPitchRings + 1.0);
-    vPitchBlend = smoothstep(0.15, 0.85, fract(ringPosition));
+    #ifdef FOLIAGE_SHARP_VIEWS
+      vPitchBlend = step(0.5, fract(ringPosition));
+    #else
+      vPitchBlend = smoothstep(0.15, 0.85, fract(ringPosition));
+    #endif
     float angle = mod(atan(localDirection.x, localDirection.z), 2.0 * PI);
     foliageRingLayers(ringA, angle, vLayerA, vLayerB, vYawBlendA);
     foliageRingLayers(ringB, angle, vLayerC, vLayerD, vYawBlendB);
@@ -258,6 +326,8 @@ const SPHERICAL_VERTEX_PARS = /* glsl */`
     vWorldPosition = worldPosition;
     vec4 mvPosition = viewMatrix * vec4(worldPosition, 1.0);
     vImpostorDepth = -mvPosition.z;
+    float centerDepth = -(viewMatrix * vec4(center, 1.0)).z;
+    vImpostorLod = foliageProjectedLod(worldSize, centerDepth);
     return mvPosition;
   }
 `;
@@ -267,6 +337,7 @@ const SPHERICAL_FRAGMENT_PARS = /* glsl */`
   uniform sampler2DArray uNormalMap;
   uniform float uAlphaTest;
   varying vec2 vImpostorUv;
+  varying float vImpostorLod;
   varying float vImpostorDepth;
   varying float vLayerA;
   varying float vLayerB;
@@ -284,6 +355,10 @@ const SPHERICAL_FRAGMENT_PARS = /* glsl */`
     return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
   }
 
+  vec4 foliageTexel(sampler2DArray map, float layer) {
+    return textureLod(map, vec3(vImpostorUv, layer), vImpostorLod);
+  }
+
   struct FoliageGBuffer {
     vec3 albedo;
     vec3 normal;
@@ -292,18 +367,22 @@ const SPHERICAL_FRAGMENT_PARS = /* glsl */`
   };
 
   FoliageGBuffer foliageSample(float layer) {
-    vec4 albedo = texture(uAlbedoMap, vec3(vImpostorUv, layer));
-    vec4 normal = texture(uNormalMap, vec3(vImpostorUv, layer));
+    vec4 albedo = foliageTexel(uAlbedoMap, layer);
+    vec4 normal = foliageTexel(uNormalMap, layer);
     vec3 encodedNormal = normal.xyz * 2.0 - 1.0;
     float mask = smoothstep(0.65, 0.85, length(encodedNormal));
     return FoliageGBuffer(albedo.rgb, encodedNormal, albedo.a, mask);
   }
 
   FoliageGBuffer foliageBlend(FoliageGBuffer a, FoliageGBuffer b, float blend) {
-    float coverage = mix(a.coverage, b.coverage, blend);
-    vec3 albedo = (a.albedo * a.coverage * (1.0 - blend) + b.albedo * b.coverage * blend)
-      / max(coverage, 0.0001);
-    vec3 normal = mix(a.normal, b.normal, blend);
+    // Never average two silhouettes into fractional coverage. Color is weighted
+    // only by real texel coverage and the strongest silhouette is retained.
+    float weightA = a.coverage * (1.0 - blend);
+    float weightB = b.coverage * blend;
+    float weight = max(weightA + weightB, 0.0001);
+    vec3 albedo = (a.albedo * weightA + b.albedo * weightB) / weight;
+    vec3 normal = normalize(a.normal * weightA + b.normal * weightB + vec3(0.0, 0.0, 0.0001));
+    float coverage = max(a.coverage, b.coverage);
     float mask = smoothstep(0.65, 0.85, length(normal));
     return FoliageGBuffer(albedo, normal, coverage, mask);
   }
@@ -330,21 +409,21 @@ const SPHERICAL_FRAGMENT_PARS = /* glsl */`
   }
 
   float foliageCoverage() {
-    float lower = texture(uNormalMap, vec3(vImpostorUv, vLayerA)).a;
+    float lower = foliageTexel(uNormalMap, vLayerA).a;
     if (vYawBlendA >= 0.999) {
-      lower = texture(uNormalMap, vec3(vImpostorUv, vLayerB)).a;
+      lower = foliageTexel(uNormalMap, vLayerB).a;
     } else if (vYawBlendA > 0.001) {
-      lower = mix(lower, texture(uNormalMap, vec3(vImpostorUv, vLayerB)).a, vYawBlendA);
+      lower = max(lower, foliageTexel(uNormalMap, vLayerB).a);
     }
     float result = lower;
     if (vPitchBlend > 0.001) {
-      float upper = texture(uNormalMap, vec3(vImpostorUv, vLayerC)).a;
+      float upper = foliageTexel(uNormalMap, vLayerC).a;
       if (vYawBlendB >= 0.999) {
-        upper = texture(uNormalMap, vec3(vImpostorUv, vLayerD)).a;
+        upper = foliageTexel(uNormalMap, vLayerD).a;
       } else if (vYawBlendB > 0.001) {
-        upper = mix(upper, texture(uNormalMap, vec3(vImpostorUv, vLayerD)).a, vYawBlendB);
+        upper = max(upper, foliageTexel(uNormalMap, vLayerD).a);
       }
-      result = vPitchBlend >= 0.999 ? upper : mix(lower, upper, vPitchBlend);
+      result = vPitchBlend >= 0.999 ? upper : max(lower, upper);
     }
     return result;
   }
@@ -360,6 +439,10 @@ function captureUniforms(capture, windUniforms) {
     uPitchStep: { value: THREE.MathUtils.degToRad(capture?.pitchStep ?? 15) },
     uPitchRings: { value: capture?.pitchRings ?? 11 },
     uAlphaTest: { value: capture?.alphaTest ?? 0.18 },
+    uTileSize: { value: capture?.tile || 64 },
+    uTexelsPerPixel: { value: 1 },
+    uViewportHeight: { value: 1 },
+    uMaxLod: { value: Math.max(0, Math.floor(Math.log2(capture?.tile || 64))) },
     uParallelDirection: { value: new THREE.Vector3() },
     uTime: windUniforms.uTime,
     uWindStrength: windUniforms.uWindStrength,
@@ -385,6 +468,8 @@ function updateCaptureUniforms(uniforms, capture) {
   uniforms.uPitchStep.value = THREE.MathUtils.degToRad(capture.pitchStep);
   uniforms.uPitchRings.value = capture.pitchRings;
   uniforms.uAlphaTest.value = capture.alphaTest;
+  uniforms.uTileSize.value = capture.tile;
+  uniforms.uMaxLod.value = Math.max(0, Math.floor(Math.log2(capture.tile)));
 }
 
 /* ============================================================
@@ -392,9 +477,13 @@ function updateCaptureUniforms(uniforms, capture) {
    ============================================================ */
 
 export class ImpostorBatch {
-  constructor(capture, capacity, windUniforms) {
+  constructor(capture, capacity, windUniforms, {
+    alphaToCoverage = false, sharpViews = true,
+  } = {}) {
     this.capture = capture;
     this.capacity = capacity;
+    this.alphaToCoverage = alphaToCoverage;
+    this.sharpViews = sharpViews;
     this.dummy = new THREE.Object3D();
     this._direction = new THREE.Vector3();
     this._fillDirection = new THREE.Vector3();
@@ -403,10 +492,15 @@ export class ImpostorBatch {
       side: THREE.DoubleSide,
       fog: true,
       toneMapped: true,
+      defines: {
+        ...(alphaToCoverage ? { FOLIAGE_ALPHA_TO_COVERAGE: 1 } : {}),
+        ...(sharpViews ? { FOLIAGE_SHARP_VIEWS: 1 } : {}),
+      },
       transparent: false,
+      premultipliedAlpha: false,
       depthWrite: true,
       depthTest: true,
-      alphaToCoverage: false,
+      alphaToCoverage,
       alphaTest: 0,
       uniforms: {
         ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
@@ -440,7 +534,12 @@ export class ImpostorBatch {
         void main() {
           FoliageGBuffer g = foliageGBuffer();
           float cutoff = mix(uAlphaTest, 0.16, smoothstep(70.0, 200.0, vImpostorDepth));
-          if (g.coverage < cutoff) discard;
+          #ifdef FOLIAGE_ALPHA_TO_COVERAGE
+            if (g.coverage < cutoff) discard;
+          #else
+            // Opaque fallback: never alpha-sort overlapping cards.
+            if (g.coverage < max(cutoff, 0.5)) discard;
+          #endif
 
           vec3 N = foliageRotateY(normalize(g.normal), vInstanceYaw);
           vec3 V = normalize(cameraPosition - vWorldPosition);
@@ -462,6 +561,9 @@ export class ImpostorBatch {
           color += uSunColor * specular;
 
           gl_FragColor = vec4(color, g.coverage);
+          #ifndef FOLIAGE_ALPHA_TO_COVERAGE
+            gl_FragColor.a = 1.0;
+          #endif
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
@@ -474,6 +576,7 @@ export class ImpostorBatch {
       depthPacking: THREE.RGBADepthPacking,
       alphaTest: 0,
       side: THREE.DoubleSide,
+      defines: sharpViews ? { FOLIAGE_SHARP_VIEWS: 1 } : {},
     });
     this.depthMaterial.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.depthUniforms);
@@ -492,7 +595,9 @@ export class ImpostorBatch {
           diffuseColor.a = 1.0;
         `);
     };
-    this.depthMaterial.customProgramCacheKey = () => 'foliage-relight-depth-v1';
+    this.depthMaterial.customProgramCacheKey = () => (
+      `foliage-relight-depth-v2-${this.sharpViews ? 'sharp' : 'coverage'}`
+    );
 
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, Math.max(1, capacity));
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -503,6 +608,26 @@ export class ImpostorBatch {
     this.mesh.customDepthMaterial = this.depthMaterial;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
+  }
+
+  setResolution({ viewportHeight, texelsPerPixel }) {
+    for (const uniforms of [this.material.uniforms, this.depthUniforms]) {
+      uniforms.uViewportHeight.value = viewportHeight;
+      uniforms.uTexelsPerPixel.value = texelsPerPixel;
+    }
+  }
+
+  setSharpViews(sharp) {
+    this.sharpViews = sharp;
+    if (sharp) {
+      this.material.defines.FOLIAGE_SHARP_VIEWS = 1;
+      this.depthMaterial.defines.FOLIAGE_SHARP_VIEWS = 1;
+    } else {
+      delete this.material.defines.FOLIAGE_SHARP_VIEWS;
+      delete this.depthMaterial.defines.FOLIAGE_SHARP_VIEWS;
+    }
+    this.material.needsUpdate = true;
+    this.depthMaterial.needsUpdate = true;
   }
 
   setCapture(capture) {

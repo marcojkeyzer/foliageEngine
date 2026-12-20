@@ -1,0 +1,215 @@
+{
+  "timestamp": "2026-12-19T23:13:43.492Z",
+  "url": "http://localhost:5173/?groveLOD=0&capture=64&views=4&pitch=45&depth=3&leaves=8&trees=4&groves=6&variants=2&horizon=2",
+  "modes": {
+    "composed": {
+      "enabled": false,
+      "stats": {
+        "fps": 4.139072847682119,
+        "frameMs": 241.6,
+        "drawCalls": 6,
+        "triangles": 1488,
+        "frames": 10,
+        "elapsedMs": 2416
+      },
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 112,
+        "groveCards": 0,
+        "representedTrees": 112,
+        "capturedAssets": 2
+      },
+      "memory": {
+        "captures": {
+          "mb": 0.5832977294921875,
+          "miB": 0.5832977294921875,
+          "bytes": 611632,
+          "gpuBytes": 611632,
+          "gpuMiB": 0.5832977294921875,
+          "baseBytes": 458752,
+          "mipmapBytes": 152880,
+          "albedoBytes": 611632,
+          "normalBytes": 0,
+          "cpuBytes": 0,
+          "cpuMiB": 0,
+          "totalBytes": 611632,
+          "totalMiB": 0.5832977294921875,
+          "views": 28,
+          "assets": 2,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1535.4167022705078,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 155145828,
+          "miB": 147.95859146118164,
+          "geometryCpuBytes": 1289016,
+          "geometryGpuBytes": 1289016,
+          "textureCpuBytes": 7864320,
+          "textureGpuBytes": 10485748,
+          "shadowBytes": 134217728,
+          "geometries": 49,
+          "textures": 11
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 155757460,
+        "totalMiB": 148.54188919067383,
+        "limitMiB": 2048,
+        "overBudget": false
+      },
+      "captureSeconds": 16.23039999961853,
+      "captureStats": {
+        "lastDurationMs": 16230.39999961853,
+        "totalViews": 28,
+        "completedViews": 28,
+        "estimatedBytes": 611632,
+        "transientBytes": 0,
+        "peakBytes": 135206192
+      }
+    },
+    "bakedGroves": {
+      "enabled": true,
+      "stats": {
+        "fps": 6.460783042128324,
+        "frameMs": 154.78000011444092,
+        "drawCalls": 12,
+        "triangles": 1108,
+        "frames": 10,
+        "elapsedMs": 1547.8000011444092
+      },
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 5,
+        "groveCards": 12,
+        "representedTrees": 112,
+        "capturedAssets": 5
+      },
+      "memory": {
+        "captures": {
+          "mb": 1.4582443237304688,
+          "miB": 1.4582443237304688,
+          "bytes": 1529080,
+          "gpuBytes": 1529080,
+          "gpuMiB": 1.4582443237304688,
+          "baseBytes": 1146880,
+          "mipmapBytes": 382200,
+          "albedoBytes": 1529080,
+          "normalBytes": 0,
+          "cpuBytes": 0,
+          "cpuMiB": 0,
+          "totalBytes": 1529080,
+          "totalMiB": 1.4582443237304688,
+          "views": 70,
+          "assets": 5,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1534.5417556762695,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 155146980,
+          "miB": 147.95969009399414,
+          "geometryCpuBytes": 1289592,
+          "geometryGpuBytes": 1289592,
+          "textureCpuBytes": 7864320,
+          "textureGpuBytes": 10485748,
+          "shadowBytes": 134217728,
+          "geometries": 49,
+          "textures": 14
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 156676060,
+        "totalMiB": 149.4179344177246,
+        "limitMiB": 2048,
+        "overBudget": false
+      },
+      "captureSeconds": 42.54570000076294,
+      "captureStats": {
+        "lastDurationMs": 42545.70000076294,
+        "totalViews": 42,
+        "completedViews": 42,
+        "estimatedBytes": 1529080,
+        "transientBytes": 0,
+        "peakBytes": 136123640
+      }
+    },
+    "composedAgain": {
+      "enabled": false,
+      "stats": {
+        "fps": 4.473672439231039,
+        "frameMs": 223.52999992370604,
+        "drawCalls": 6,
+        "triangles": 1488,
+        "frames": 10,
+        "elapsedMs": 2235.2999992370605
+      },
+      "lod": {
+        "hero": "impostor",
+        "fullTrees": 0,
+        "treeCards": 112,
+        "groveCards": 0,
+        "representedTrees": 112,
+        "capturedAssets": 2
+      },
+      "memory": {
+        "captures": {
+          "mb": 0.5832977294921875,
+          "miB": 0.5832977294921875,
+          "bytes": 611632,
+          "gpuBytes": 611632,
+          "gpuMiB": 0.5832977294921875,
+          "baseBytes": 458752,
+          "mipmapBytes": 152880,
+          "albedoBytes": 611632,
+          "normalBytes": 0,
+          "cpuBytes": 0,
+          "cpuMiB": 0,
+          "totalBytes": 611632,
+          "totalMiB": 0.5832977294921875,
+          "views": 28,
+          "assets": 2,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1535.4167022705078,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 155145828,
+          "miB": 147.95859146118164,
+          "geometryCpuBytes": 1289016,
+          "geometryGpuBytes": 1289016,
+          "textureCpuBytes": 7864320,
+          "textureGpuBytes": 10485748,
+          "shadowBytes": 134217728,
+          "geometries": 49,
+          "textures": 11
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 155757460,
+        "totalMiB": 148.54188919067383,
+        "limitMiB": 2048,
+        "overBudget": false
+      },
+      "captureSeconds": 42.54570000076294,
+      "captureStats": {
+        "lastDurationMs": 42545.70000076294,
+        "totalViews": 42,
+        "completedViews": 42,
+        "estimatedBytes": 1529080,
+        "transientBytes": 0,
+        "peakBytes": 136123640
+      }
+    }
+  },
+  "visual": {
+    "composedVsBakedRmse": 4.4913931212166425,
+    "composedRepeatRmse": 0
+  },
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+}

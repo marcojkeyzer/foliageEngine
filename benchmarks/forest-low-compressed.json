@@ -1,0 +1,168 @@
+{
+  "stats": {
+    "stats": {
+      "ready": true,
+      "capturing": false,
+      "heroLeaves": 3509,
+      "triangles": 506044,
+      "drawCalls": 20,
+      "fps": 1.4878422039481238,
+      "benchmarkMode": "auto",
+      "captureMemory": {
+        "mb": 2.58648681640625,
+        "miB": 2.58648681640625,
+        "bytes": 2712128,
+        "gpuBytes": 2712128,
+        "gpuMiB": 2.58648681640625,
+        "baseBytes": 2031616,
+        "mipmapBytes": 680512,
+        "albedoBytes": 2712128,
+        "normalBytes": 0,
+        "cpuBytes": 2712128,
+        "cpuMiB": 2.58648681640625,
+        "totalBytes": 5424256,
+        "totalMiB": 5.1729736328125,
+        "views": 124,
+        "assets": 2,
+        "budgetMiB": 1536,
+        "budgetBytes": 1610612736,
+        "remainingMiB": 1533.4135131835938,
+        "overBudget": false
+      },
+      "memory": {
+        "captures": {
+          "mb": 2.58648681640625,
+          "miB": 2.58648681640625,
+          "bytes": 2712128,
+          "gpuBytes": 2712128,
+          "gpuMiB": 2.58648681640625,
+          "baseBytes": 2031616,
+          "mipmapBytes": 680512,
+          "albedoBytes": 2712128,
+          "normalBytes": 0,
+          "cpuBytes": 2712128,
+          "cpuMiB": 2.58648681640625,
+          "totalBytes": 5424256,
+          "totalMiB": 5.1729736328125,
+          "views": 124,
+          "assets": 2,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1533.4135131835938,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 45288988,
+          "miB": 43.19094467163086,
+          "geometryCpuBytes": 668092,
+          "geometryGpuBytes": 668092,
+          "textureCpuBytes": 4456448,
+          "textureGpuBytes": 5941924,
+          "shadowBytes": 33554432,
+          "geometries": 38,
+          "textures": 7
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 50713244,
+        "totalMiB": 48.36391830444336,
+        "limitMiB": 2048,
+        "overBudget": false
+      },
+      "hero": "full",
+      "fullTrees": 4,
+      "treeCards": 11,
+      "groveCards": 0,
+      "representedTrees": 16,
+      "capturedAssets": 2
+    },
+    "mode": "baked",
+    "captureStats": {
+      "lastDurationMs": 236399.60000038147,
+      "totalViews": 124,
+      "completedViews": 124,
+      "estimatedBytes": 2712128,
+      "transientBytes": 0,
+      "peakBytes": 51414480,
+      "sceneBytes": 45288988,
+      "totalPeakBytes": 96703468,
+      "fallbackBytes": 10835120
+    },
+    "captures": [
+      {
+        "mode": "baked",
+        "views": 62,
+        "tile": 128,
+        "hasNormal": false,
+        "compression": "astc4x4",
+        "hasPixels": false,
+        "hasPackage": false
+      },
+      {
+        "mode": "baked",
+        "views": 62,
+        "tile": 128,
+        "hasNormal": false,
+        "compression": "astc4x4",
+        "hasPixels": false,
+        "hasPackage": false
+      }
+    ]
+  },
+  "storage": {
+    "readbackExact": true,
+    "roundTripExact": true,
+    "exportBytes": 659112,
+    "reexportBytes": 659117,
+    "zipSignature": "PK\u0003\u0004",
+    "importedCaptures": 2,
+    "importedModes": [
+      "baked",
+      "baked"
+    ],
+    "compressionModes": [
+      "astc4x4",
+      "astc4x4"
+    ],
+    "gpuBefore": 2712128,
+    "gpuAfter": 2712128,
+    "cpuBefore": 2712128,
+    "cpuAfter": 2712128,
+    "cpuAfterImport": 2712128,
+    "retainedAfterExport": false
+  },
+  "comparison": {
+    "width": 900,
+    "height": 700,
+    "rmse": 28.404703481891517,
+    "rawMeanLuminance": 133.37339702124697,
+    "bakedMeanLuminance": 133.2781035587581,
+    "differentFraction": 0.19016349206349206,
+    "treeOnly": false,
+    "maskedRmse": null,
+    "maskedRawLuminance": null,
+    "maskedBakedLuminance": null,
+    "maskedPixels": 0,
+    "captureMemory": {
+      "mb": 2.58648681640625,
+      "miB": 2.58648681640625,
+      "bytes": 2712128,
+      "gpuBytes": 2712128,
+      "gpuMiB": 2.58648681640625,
+      "baseBytes": 2031616,
+      "mipmapBytes": 680512,
+      "albedoBytes": 2712128,
+      "normalBytes": 0,
+      "cpuBytes": 2712128,
+      "cpuMiB": 2.58648681640625,
+      "totalBytes": 5424256,
+      "totalMiB": 5.1729736328125,
+      "views": 124,
+      "assets": 2,
+      "budgetMiB": 1536,
+      "budgetBytes": 1610612736,
+      "remainingMiB": 1533.4135131835938,
+      "overBudget": false
+    }
+  }
+}

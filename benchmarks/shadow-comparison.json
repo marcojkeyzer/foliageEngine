@@ -1,0 +1,137 @@
+{
+  "timestamp": "2026-12-19T23:53:48.311Z",
+  "url": "http://localhost:4184/?forest=0&depth=3&leaves=8",
+  "modes": {
+    "1024": {
+      "memory": {
+        "captures": {
+          "mb": 0,
+          "miB": 0,
+          "bytes": 0,
+          "gpuBytes": 0,
+          "gpuMiB": 0,
+          "baseBytes": 0,
+          "mipmapBytes": 0,
+          "albedoBytes": 0,
+          "normalBytes": 0,
+          "cpuBytes": 0,
+          "cpuMiB": 0,
+          "totalBytes": 0,
+          "totalMiB": 0,
+          "views": 0,
+          "assets": 0,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1536,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 20119612,
+          "miB": 19.187557220458984,
+          "geometryCpuBytes": 666316,
+          "geometryGpuBytes": 666316,
+          "textureCpuBytes": 4456448,
+          "textureGpuBytes": 5941924,
+          "shadowBytes": 8388608,
+          "geometries": 18,
+          "textures": 5
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 20119612,
+        "totalMiB": 19.187557220458984,
+        "limitMiB": 2048,
+        "overBudget": false
+      }
+    },
+    "2048": {
+      "memory": {
+        "captures": {
+          "mb": 0,
+          "miB": 0,
+          "bytes": 0,
+          "gpuBytes": 0,
+          "gpuMiB": 0,
+          "baseBytes": 0,
+          "mipmapBytes": 0,
+          "albedoBytes": 0,
+          "normalBytes": 0,
+          "cpuBytes": 0,
+          "cpuMiB": 0,
+          "totalBytes": 0,
+          "totalMiB": 0,
+          "views": 0,
+          "assets": 0,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1536,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 45285436,
+          "miB": 43.187557220458984,
+          "geometryCpuBytes": 666316,
+          "geometryGpuBytes": 666316,
+          "textureCpuBytes": 4456448,
+          "textureGpuBytes": 5941924,
+          "shadowBytes": 33554432,
+          "geometries": 18,
+          "textures": 5
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 45285436,
+        "totalMiB": 43.187557220458984,
+        "limitMiB": 2048,
+        "overBudget": false
+      }
+    },
+    "4096": {
+      "memory": {
+        "captures": {
+          "mb": 0,
+          "miB": 0,
+          "bytes": 0,
+          "gpuBytes": 0,
+          "gpuMiB": 0,
+          "baseBytes": 0,
+          "mipmapBytes": 0,
+          "albedoBytes": 0,
+          "normalBytes": 0,
+          "cpuBytes": 0,
+          "cpuMiB": 0,
+          "totalBytes": 0,
+          "totalMiB": 0,
+          "views": 0,
+          "assets": 0,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1536,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 145948732,
+          "miB": 139.18755722045898,
+          "geometryCpuBytes": 666316,
+          "geometryGpuBytes": 666316,
+          "textureCpuBytes": 4456448,
+          "textureGpuBytes": 5941924,
+          "shadowBytes": 134217728,
+          "geometries": 18,
+          "textures": 5
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 145948732,
+        "totalMiB": 139.18755722045898,
+        "limitMiB": 2048,
+        "overBudget": false
+      }
+    }
+  },
+  "visual": {
+    "2048Vs4096": 1.8524751067596081,
+    "1024Vs4096": 3.6173675716117306,
+    "1024Vs2048": 2.456681742754886
+  }
+}

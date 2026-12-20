@@ -7,13 +7,21 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "stable": "node scripts/stable.mjs"
+    "stable": "node scripts/stable.mjs",
+    "test": "node --test tests/memory.test.js",
+    "validate:baked": "node scripts/validate-baked.mjs",
+    "validate:budget": "node scripts/validate-budget.mjs",
+    "compare:groves": "node scripts/compare-groves.mjs",
+    "compare:shadows": "node scripts/compare-shadows.mjs",
+    "compare:overlap": "node scripts/compare-overlap.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",
+    "texture-codec": "^0.4.0",
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "puppeteer-core": "^26.3.0",
     "vite": "^6.0.0"
   }
 }

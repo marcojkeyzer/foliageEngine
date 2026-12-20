@@ -1,0 +1,205 @@
+{
+  "stats": {
+    "stats": {
+      "ready": true,
+      "capturing": false,
+      "heroLeaves": 3509,
+      "triangles": 113216,
+      "drawCalls": 6,
+      "fps": 5.086469990238287,
+      "benchmarkMode": "auto",
+      "captureMemory": {
+        "mb": 0.073272705078125,
+        "miB": 0.073272705078125,
+        "bytes": 76832,
+        "gpuBytes": 76832,
+        "gpuMiB": 0.073272705078125,
+        "baseBytes": 57344,
+        "mipmapBytes": 19488,
+        "albedoBytes": 76832,
+        "normalBytes": 0,
+        "cpuBytes": 76832,
+        "cpuMiB": 0.073272705078125,
+        "totalBytes": 153664,
+        "totalMiB": 0.14654541015625,
+        "views": 14,
+        "assets": 1,
+        "budgetMiB": 1536,
+        "budgetBytes": 1610612736,
+        "remainingMiB": 1535.9267272949219,
+        "overBudget": false
+      },
+      "memory": {
+        "captures": {
+          "mb": 0.073272705078125,
+          "miB": 0.073272705078125,
+          "bytes": 76832,
+          "gpuBytes": 76832,
+          "gpuMiB": 0.073272705078125,
+          "baseBytes": 57344,
+          "mipmapBytes": 19488,
+          "albedoBytes": 76832,
+          "normalBytes": 0,
+          "cpuBytes": 76832,
+          "cpuMiB": 0.073272705078125,
+          "totalBytes": 153664,
+          "totalMiB": 0.14654541015625,
+          "views": 14,
+          "assets": 1,
+          "budgetMiB": 1536,
+          "budgetBytes": 1610612736,
+          "remainingMiB": 1535.9267272949219,
+          "overBudget": false
+        },
+        "scene": {
+          "bytes": 20121244,
+          "miB": 19.18911361694336,
+          "geometryCpuBytes": 667132,
+          "geometryGpuBytes": 667132,
+          "textureCpuBytes": 4456448,
+          "textureGpuBytes": 5941924,
+          "shadowBytes": 8388608,
+          "geometryBuffers": 38,
+          "textures": 6
+        },
+        "transientBytes": 0,
+        "transientMiB": 0,
+        "totalBytes": 20274908,
+        "totalMiB": 19.33565902709961,
+        "limitMiB": 2048,
+        "overBudget": false
+      },
+      "hero": "full",
+      "fullTrees": 0,
+      "treeCards": 0,
+      "groveCards": 0,
+      "representedTrees": 1,
+      "capturedAssets": 1
+    },
+    "mode": "baked",
+    "captureStats": {
+      "lastDurationMs": 5064.89999961853,
+      "totalViews": 14,
+      "completedViews": 14,
+      "estimatedBytes": 76832,
+      "transientBytes": 0,
+      "peakBytes": 277640888,
+      "sceneBytes": 20121244,
+      "totalPeakBytes": 297762132,
+      "fallbackBytes": 305816
+    },
+    "captures": [
+      {
+        "mode": "baked",
+        "views": 14,
+        "tile": 64,
+        "hasNormal": false,
+        "compression": "astc4x4",
+        "hasPixels": false,
+        "hasPackage": false
+      }
+    ]
+  },
+  "storage": {
+    "readbackExact": true,
+    "roundTripExact": true,
+    "exportBytes": 18303,
+    "reexportBytes": 18303,
+    "zipSignature": "PK\u0003\u0004",
+    "importedCaptures": 1,
+    "importedModes": [
+      "baked"
+    ],
+    "compressionModes": [
+      "astc4x4"
+    ],
+    "gpuBefore": 76832,
+    "gpuAfter": 76832,
+    "cpuBefore": 76832,
+    "cpuAfter": 76832,
+    "cpuAfterImport": 76832,
+    "retainedAfterExport": false
+  },
+  "comparison": {
+    "width": 900,
+    "height": 700,
+    "rmse": 23.908772271582485,
+    "rawMeanLuminance": 135.31057990787542,
+    "bakedMeanLuminance": 137.07873380784702,
+    "differentFraction": 0.16977777777777778,
+    "treeOnly": false,
+    "maskedRmse": null,
+    "maskedRawLuminance": null,
+    "maskedBakedLuminance": null,
+    "maskedPixels": 0,
+    "captureMemory": {
+      "mb": 0.073272705078125,
+      "miB": 0.073272705078125,
+      "bytes": 76832,
+      "gpuBytes": 76832,
+      "gpuMiB": 0.073272705078125,
+      "baseBytes": 57344,
+      "mipmapBytes": 19488,
+      "albedoBytes": 76832,
+      "normalBytes": 0,
+      "cpuBytes": 76832,
+      "cpuMiB": 0.073272705078125,
+      "totalBytes": 153664,
+      "totalMiB": 0.14654541015625,
+      "views": 14,
+      "assets": 1,
+      "budgetMiB": 1536,
+      "budgetBytes": 1610612736,
+      "remainingMiB": 1535.9267272949219,
+      "overBudget": false
+    }
+  },
+  "rebuild": {
+    "ready": true,
+    "capturing": false,
+    "captures": 1,
+    "compression": [
+      "astc4x4"
+    ],
+    "memory": {
+      "captures": {
+        "mb": 0.073272705078125,
+        "miB": 0.073272705078125,
+        "bytes": 76832,
+        "gpuBytes": 76832,
+        "gpuMiB": 0.073272705078125,
+        "baseBytes": 57344,
+        "mipmapBytes": 19488,
+        "albedoBytes": 76832,
+        "normalBytes": 0,
+        "cpuBytes": 76832,
+        "cpuMiB": 0.073272705078125,
+        "totalBytes": 153664,
+        "totalMiB": 0.14654541015625,
+        "views": 14,
+        "assets": 1,
+        "budgetMiB": 1536,
+        "budgetBytes": 1610612736,
+        "remainingMiB": 1535.9267272949219,
+        "overBudget": false
+      },
+      "scene": {
+        "bytes": 20121244,
+        "miB": 19.18911361694336,
+        "geometryCpuBytes": 667132,
+        "geometryGpuBytes": 667132,
+        "textureCpuBytes": 4456448,
+        "textureGpuBytes": 5941924,
+        "shadowBytes": 8388608,
+        "geometryBuffers": 38,
+        "textures": 6
+      },
+      "transientBytes": 0,
+      "transientMiB": 0,
+      "totalBytes": 20274908,
+      "totalMiB": 19.33565902709961,
+      "limitMiB": 2048,
+      "overBudget": false
+    }
+  }
+}

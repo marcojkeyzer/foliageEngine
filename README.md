@@ -1,8 +1,11 @@
 # Foliage
 
 A realtime procedural tree and grove renderer built with Three.js. Bark, leaves,
-ground, sky, tree variants, and impostor G-buffers are generated at runtime;
-there are **no image assets** in the project.
+ground, sky, tree variants, and impostor textures are generated at runtime; there
+are **no image assets** in the project.
+
+The default renderer uses fixed-light PBR beauty bakes with hardware texture
+compression. An older relightable G-buffer path remains available for A/B tests.
 
 ![three.js](https://img.shields.io/badge/three.js-r170-blue) ![vite](https://img.shields.io/badge/vite-6-purple)
 
@@ -18,11 +21,12 @@ Open the URL Vite prints (usually http://localhost:5173).
 ```bash
 npm run build    # production bundle in dist/
 npm run preview  # serve the production bundle
+npm test         # deterministic memory/accounting unit tests
 ```
 
-Requires WebGL2 and a hardware GPU for the higher capture presets. Full geometry
-updates immediately; relightable impostors bake progressively in the background.
-Software renderers such as SwiftShader are substantially slower.
+Requires WebGL2. A hardware GPU is recommended for full-density trees and higher
+capture presets. SwiftShader is useful for correctness tests but is substantially
+slower, especially during PBR capture.
 
 ### Stable playtest instance
 
@@ -31,9 +35,9 @@ npm run stable
 ```
 
 This creates `dist-stable/` and serves it at **http://localhost:4174** as a static
-production build with no hot reload. It is independent of `npm run dev`, so
-hot-reloaded development can continue on port 5173 while the stable playtest
-remains available. Set `STABLE_PORT` to use a different port.
+production build with no hot reload. It is independent of `npm run dev`. Set
+`STABLE_PORT` to use a different port. Restart an older stable process to pick up
+new builds.
 
 ## Controls
 
@@ -42,158 +46,222 @@ remains available. Set `STABLE_PORT` to use a different port.
 - **Space** to move world-up, **Ctrl** to move world-down.
 - **Shift** for a 4× speed boost.
 - Top-down and bottom-up camera angles are enabled.
-- **C** toggles fixed-position **free-look** and **orbit centre**. Free-look drag
-  rotates only the camera; orbit mode rotates around the target and supports
-  autoRotate. **⌖ centre on tree** recentres the orbit target.
+- **C** toggles fixed-position **free-look** and **orbit centre**.
+- **⌖ centre on tree** recentres the orbit target.
 
-Tree and grove edits preserve the camera and do not show a rebuild overlay.
-Existing impostors disappear while full geometry updates immediately; each new
-impostor spawns independently when its capture is ready. Older captures are
-cancelled rather than queued, so rapid slider changes remain responsive.
+The panel also exposes lighting mode, texture compression, capture presets,
+grove LOD, shadow size, fog, memory budgets, benchmarks, and ZIP export/import.
+
+## Quality and memory presets
+
+The default is **Minimum**, favoring low memory and fast bakes. Close views use
+full geometry; lower-resolution cards hand off to geometry earlier.
+
+| Preset | Capture | Spherical layers/asset | Shadow map | RGBA8 GPU, 5 assets | Compressed GPU, 5 assets | Compressed CPU + GPU, 5 assets |
+|---|---|---:|---:|---:|---:|---:|
+| **Minimum (default)** | 64², 8 yaw, 45° pitch | 26 | 1024 | 2.71 MiB | 0.68 MiB | 1.36 MiB |
+| Low | 128², 12 yaw, 30° pitch | 62 | 2048 | 25.83 MiB | 6.47 MiB | 12.93 MiB |
+| High | 256², 24 yaw, 15° pitch | 266 | 4096 | 443.33 MiB | 110.87 MiB | 221.73 MiB |
+
+These are capture-only estimates with full mip chains. Compressed captures retain
+an equal-sized CPU copy of the compressed mip payloads for direct export, which
+is why CPU + GPU is twice the compressed GPU figure. Geometry, procedural
+textures, instance buffers, and shadow maps are additional. A four-asset default
+forest test measured **29.04 MiB total estimated scene + capture memory**.
 
 ## URL parameters
 
 ```text
-?seed=7             tree seed (default 7)
+?seed=7             tree seed
 ?depth=5            branch recursion depth
 ?leaves=28          leaves per tip cluster
 ?forest=0           hero only; disables the forest and capture system
 ?variants=2         reusable tree variants
 ?trees=14           individual near/mid-distance trees
-?groves=18          instanced grove snapshots
-?horizon=1          far-grove density multiplier
+?groves=18          grove instances
+?horizon=1          far-grove count multiplier
 ?horizonRadius=450  outer horizon radius
-?capture=256        capture resolution per view
-?views=24           yaw views per pitch ring
-?pitch=15           pitch-ring spacing in degrees
-?captureAlpha=0.18  nonzero capture/runtime cutout
-?stats=0            hide the FPS overlay
+?groveLOD=0         compose groves from tree cards and release grove captures
+?layout=overlap     deterministic two-tree edge/stacking comparison
+?viewBlend=sharp    nearest-view cards instead of smooth angular blending
+?lighting=relit     use the legacy relightable path instead of baked PBR
+?compression=off    disable ASTC/BC7/ETC2/BC3 and use RGBA8
+?capture=64         capture resolution per view (default 64)
+?views=8            yaw views per pitch ring (default 8)
+?pitch=45           pitch-ring spacing in degrees (default 45)
+?captureAlpha=0.18  relightable capture/runtime cutout
+?shadowSize=1024    shadow map width/height (default 1024)
+?fogNear=60         fog near distance
+?fogFar=600         fog far distance
+?fogAmount=1        0 disables fog; lower nonzero values weaken it
+?memoryBudget=1536  capture allocation ceiling in MiB
+?memoryTotalBudget=2048  total estimated scene + capture ceiling in MiB
+?stats=0            hide the FPS/memory overlay
 ```
 
-Lower-cost capture preset:
+Example low-preset URL:
 
 ```text
-http://localhost:5173/?capture=128&views=12&pitch=30
+http://localhost:5173/?capture=128&views=12&pitch=30&shadowSize=2048
 ```
-
-Higher-angle preset (substantially more capture time and memory):
-
-```text
-http://localhost:5173/?capture=512&views=32&pitch=10
-```
-
-The default 256² / 24-yaw / 15°-pitch preset is high quality but memory-intensive:
-approximately **887 MiB for five used assets**, including both G-buffer arrays
-and mipmaps. The lower-cost preset is approximately **207 MiB** at 256²; at
-128² it is roughly one quarter of that. CPU pixel buffers are released after
-GPU upload.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
-| `src/textures.js` | Seeded RNG, tileable fBm noise, and procedural bark, leaf, and ground textures. |
+| `src/textures.js` | Seeded RNG, tileable noise, and procedural bark, leaf, and ground textures. |
 | `src/tree.js` | Recursive tapered branches and full-density leaf placement. |
-| `src/treeView.js` | Shared tree assets, texture cache, full-geometry clones, and albedo/normal capture materials. |
-| `src/wind.js` | Shared leaf-flutter and canopy-sway shader patch. |
-| `src/impostors.js` | Spherical G-buffer capture, projected relighting, instanced billboards, and coverage shadows. |
-| `src/forest.js` | Grove layouts, placement, screen-space LOD, cancellable capture scheduling, and benchmarks. |
-| `src/flyControls.js` | WASD/Space/Ctrl keyboard flight layered on OrbitControls. |
-| `src/performance.js` | Rolling FPS and benchmark-session statistics. |
-| `src/main.js` | Renderer, sky, lighting, ground, UI, immediate updates, and render loop. |
+| `src/treeView.js` | Shared tree assets, full-geometry clones, G-buffer materials, and unwinded PBR beauty materials. |
+| `src/bakedImpostors.js` | Fixed-light PBR capture and color/coverage card rendering. |
+| `src/impostors.js` | Legacy albedo/normal capture, projected relighting, and coverage shadows. |
+| `src/forest.js` | Placement, grove composition, LOD, capture scheduling, and budget guards. |
+| `src/textureCompression.js` | Capability detection, KTX2/UASTC encoding, hardware transcoding, and compressed array assembly. |
+| `src/codec.worker.js` | Single-codec, sequential Basis encoder worker. |
+| `src/captureStore.js` | Versioned ZIP manifests, lazy RGBA readback, and direct compressed-mip packages. |
+| `src/memory.js` | Exact mip/block estimates and scene/capture/CPU/GPU accounting. |
+| `src/main.js` | Renderer, shared lighting, fog, UI, import/export, and composition root. |
+| `public/basis/` | Self-hosted Three.js Basis transcoder and license. |
 
-## Dense horizon and baked asset packages
+## Baked PBR impostor pipeline
 
-- **Horizon density** adds far groves in an outer annulus using the same three
-  captured prototypes and the same draw calls. Far instances use larger scales
-  to preserve angular coverage. The panel allows 120 base groves at 4× horizon
-  density (480 groves, roughly 3,840 represented trees at average density), and
-  URL values can go further. Placement uses a spatial hash rather than quadratic
-  pairwise rejection.
-- **Placement-only edits reuse completed captures.** Increasing horizon density
-  does not rebake existing tree or grove assets; only previously unseen
-  prototypes need capture.
-- **Baked assets → ZIP** exports forest parameters, environment, camera, and every
-  capture manifest with its albedo and normal bytes. Packaging is asynchronous;
-  CPU pixels are released after each package is complete.
-- **ZIP → baked assets** regenerates deterministic geometry from the saved state
-  and injects the textures without calling the capture path. Packages are
-  versioned and intended for compatible versions of this project.
+1. **Full geometry first.** Hero and background full-LOD pools share geometries,
+   materials, leaf matrices, colors, and textures. Close-ups do not depend on a
+   card being pixel-identical.
+2. **Real material capture.** Each view is rendered once with clones of the actual
+   `MeshStandardMaterial` response, including bark normal/roughness maps, leaf
+   emissive response, scene lights, self-shadows, ACES exposure, and output color
+   space. Wind is disabled for deterministic captures and A/B comparisons.
+3. **One color/coverage array.** Tone-mapped color and coverage replace the legacy
+   albedo plus world-normal arrays, halving uncompressed capture storage and
+   removing runtime light equations from the baked card shader.
+4. **Fixed sun and canonical yaw.** Baked lighting also bakes orientation relative
+   to the sun. Baked instances and grove members therefore use canonical yaw, and
+   sun/shadow changes trigger a rebake. Arbitrary runtime yaw or live sun movement
+   would require more bakes and multiply memory.
+5. **Coverage-preserving cards.** Adjacent spherical views blend color and
+   coverage. An opaque canvas and MSAA alpha-to-coverage preserve antialiased
+   edges with depth-tested stacking; premultiplied alpha is the fallback when
+   MSAA is unavailable.
+6. **Grove reuse.** Sparse, balanced, and dense prototypes reuse the same baker.
+   Unused prototypes are not captured. Disabling grove LOD composes members from
+   tree cards and releases grove captures.
+7. **Hardware compression.** One worker encodes each view as KTX2/UASTC with
+   mipmaps. Three transcodes it to ASTC 4×4, BC7, ETC2 RGBA, or BC3, detected in
+   that priority order. Layers are assembled into a `CompressedArrayTexture`.
+   Failure falls back to RGBA8.
 
-A stitched, camera-facing **panorama ring** is the next horizon optimization
-beyond instancing: one baked treeline texture could cover the entire distant
-horizon in one draw call. That panorama baker is not implemented yet; the
-current dense horizon uses instanced grove G-buffers.
+The result is visually close at intended LOD distances in the included tests; it
+is **not claimed to be pixel-identical** at every close camera angle.
 
-## Relightable impostor pipeline
+## Legacy relightable path
 
-1. **Immediate full geometry.** The hero and background full-LOD pool share
-   geometries, materials, leaf matrices, colors, and textures. Tree edits rebuild
-   these assets synchronously without moving the camera.
-2. **Two captures per view.** Every used asset is captured as:
-   - **Albedo + coverage**, with instance colors and bark/leaf textures.
-   - **World-space normals + coverage**, including the bark normal map.
-   
-   The leaf/branch mask is encoded in decoded normal length, avoiding a third
-   texture or another render pass.
-3. **Configurable spherical coverage.** Bottom and top poles plus pitch rings at
-   a configurable spacing (15° by default) and 24 yaw views per ring. Adjacent
-   views use coverage-weighted albedo blending and normalized normal blending.
-4. **Projected lighting.** Sun, fill, hemisphere, ambient, leaf wrap lighting,
-   backlight, and a restrained highlight are evaluated at runtime. Sun changes
-   update uniforms only; capture textures are not rebuilt. Arbitrary instance
-   yaw is supported by rotating the view direction and world normal together.
-5. **Grove reuse.** Sparse, balanced, and dense prototypes contain 3, 7, and 14
-   full-density trees. Each prototype is one instanced draw call for any number
-   of copies. Unused variants and grove densities are not captured.
-6. **Coverage shadows.** The depth pass selects spherical coverage using the
-   current parallel sun direction, then applies stable alpha hashing and PCF.
-   This works across sun angles without a sun-specific rebake.
+`?lighting=relit` retains the previous albedo/mask + world-normal/coverage path.
+It supports arbitrary instance yaw and sun uniform updates without rebaking, but
+uses two arrays and approximate Lambert/wrap/backlight/specular equations rather
+than the full PBR response. It remains useful for comparison, not as the default.
 
-LOD transitions use projected pixel size and capture resolution, handing back to
-full geometry before a card is magnified into a blurry mess. The runtime cutout
-relaxes with distance to preserve crown coverage.
+## Memory accounting and budgets
+
+The overlay separates:
+
+- capture GPU base levels and mip chains;
+- retained CPU pixels or compressed mip payloads;
+- shared geometry and instance buffers, counting retained CPU and GPU copies;
+- procedural texture CPU sources and GPU mip chains;
+- shadow color/depth allocations;
+- conservative transient capture and compression-worker allocations.
+
+The default ceilings are **1536 MiB for capture allocation** and **2048 MiB for
+scene + capture total**. The bake guard includes the current scene estimate and
+reserves space for an uncompressed fallback, so a failed codec cannot silently
+exceed the accepted allocation. A single compression worker has a conservative
+256 MiB reserve while active; encoder and transcoder workers are disposed when
+the bake finishes or is canceled.
+
+These are estimates, not a driver-wide memory counter. Browser, WASM, driver, and
+outer export-ZIP overhead cannot be measured completely, so headroom is
+intentional. Excessive presets are rejected before capture arrays are allocated.
+
+## ZIP export/import
+
+- **RGBA8 captures:** CPU pixels are released immediately after GPU upload.
+  Export reads base levels back through WebGL2 framebuffer attachments, one
+  capture at a time.
+- **Compressed captures:** only compressed mip payloads remain on CPU. Export
+  writes those payloads directly with format/dimension metadata—no lossy decode
+  or re-encode.
+- New captures do not retain completed ZIPs. Import → export round trips are
+  byte-exact in the validation suite.
+- Compressed packages require a compatible GPU format. On an unsupported device,
+  re-export with `?compression=off`; the importer reports the requirement rather
+  than uploading an unsupported texture.
+- Older RGBA8 package manifests remain readable.
+
+## Horizon and fog
+
+Horizon density adds groves and represented trees at their original world-space
+scale; distant trees are not enlarged to fake density. Fog near/far/amount are
+independent of horizon radius. Amount `0` disables fog.
+
+In the recorded minimum-preset grove test, baked groves and composed tree cards
+had **4.49/255 RMSE**. Baked groves were faster (6.46 versus 4.14 FPS in
+SwiftShader), while composed mode used less capture memory. Baked groves therefore
+remain the default; composed mode is the lower-memory alternative.
+
+## Validation
+
+With a production server running on port 4184:
+
+```bash
+npm run build
+npm run preview -- --port 4184
+
+npm test
+npm run validate:baked
+npm run validate:budget
+npm run compare:groves
+npm run compare:shadows
+npm run compare:overlap
+```
+
+The browser scripts use `CHROME_PATH` if Chrome is not at the documented default
+Windows location. `FOLIAGE_URL` overrides the test URL, and validation artifacts
+are written to `benchmarks/` and `dist-stable/`.
+
+Recorded checks include:
+
+- Eight deterministic memory/accounting unit tests.
+- Byte-exact RGBA readback and RGBA/ASTC export → import → export round trips.
+- Rejection of both capture-budget and total-budget overflows.
+- Default four-asset forest: 104 views, 29.04 MiB estimated total, successful
+  compressed round trip for every asset.
+- Distant compressed versus RGBA8 comparison at 128²: **12.401 versus 12.445
+  RMSE**, with 1.293 versus 5.167 MiB GPU per asset.
+- Shadow comparison: 2048 versus 4096 **1.85 RMSE**, 1024 versus 4096 **3.62**;
+  estimated shadow allocations are 32, 128, and 8 MiB respectively.
+- Two-tree overlap (`?layout=overlap`): raw/model, forced-card, and mixed
+  raw/card contact sheets. Production Auto LOD matched raw 3D with **0 RMSE**;
+  forced flat cards measured 40.63 full-frame / 53.80 overlap-region RMSE and
+  still show close-range parallax differences.
+
+FPS and capture-time results in `benchmarks/` were measured with Chrome/ANGLE
+SwiftShader, not a hardware GPU. Use them for relative comparisons, not as
+hardware performance promises.
 
 ## Current limits
 
-- Direct lighting is relit, but leaf self-occlusion/AO is approximated rather
-  than fully ray-traced. This is not a complete deferred renderer.
-- Coverage shadows use a single-plane depth approximation, not true volumetric
-  leaf shadows. Higher angular density improves them but does not make them
-  identical to full geometry.
-- Fine silhouette and density differences can remain between raw and impostor
-  paths. Full geometry is still preferred for extreme close-ups and reference
-  comparisons; the impostors are not claimed to be pixel-identical.
+- Beauty bakes use orthographic views. Perspective parallax, view-dependent
+  specular details, silhouettes, and close overlapping stacking can differ;
+  Auto LOD hands these large overlapping trees to full geometry. Forced flat
+  cards are not pixel-identical in that situation.
+- Self-shadows within a tree/grove are captured. Shadows from objects outside
+  the capture are not fully reproduced, and coverage shadows remain approximate.
+- Baked mode requires fixed lighting and canonical yaw, with wind disabled.
+  Rebaking can be expensive, especially for dense groves and software renderers.
+- Hardware compression is lossy. Compressed packages are hardware-format
+  dependent, and large imports/exports can still have temporary container copies.
+- A stitched panorama horizon, terrain/biome plugins, and the broader interface
+  refactor are not implemented by this checkpoint.
 
-## Verification
-
-- A tree-parameter edit preserved the exact camera position, showed the new full
-  geometry immediately with no loading overlay, and completed its new capture
-  afterward. Five rapid successive edits also completed without errors and with
-  unchanged final capture memory.
-- Fly testing measured W movement exactly along the view direction, positive
-  Space movement, and negative Ctrl movement.
-- Sun elevation/azimuth changes preserved both capture texture UUIDs and the
-  capture count, confirming that no rebake occurred.
-- A 15° pitch sequence was captured from −90° through +90° to check top-down,
-  three-quarter, and bottom-up transitions.
-- Full-density same-camera/same-sun A/B tests showed comparable canopy density
-  and working relighting; arbitrary-yaw A/B also preserved orientation.
-- Horizon density increased from 30 to 44 represented trees while reusing the
-  same capture texture. A 117,487-byte test ZIP restored the tree, camera, all
-  44 trees, and identical capture memory without calling the capture path.
-- Free-look preserved camera position while changing direction; centre
-  autoRotate moved the camera while its target remained fixed.
-- The maximum panel preset created 480 groves representing 3,757 trees. Reducing
-  to 240 groves took about 5 ms, reused captures, and rendered at 10 draw calls
-  and 2,004 triangles in the lightweight test.
-- The current relightable lightweight forest benchmark measured **24.1×** raw to
-  forced-impostor speedup. See **[BENCHMARKS.md](BENCHMARKS.md)** for current and
-  legacy tables, memory formulas, amortization, and capture-crossover guidance.
-
-## Performance reference
-
-The **FPS / benchmark** panel reports live FPS/frame time, color + shadow draw
-calls and triangles, capture time/memory, raw-3D versus impostor benchmarks, and
-JSON download. The overlay can be toggled in that panel or disabled with
-`?stats=0`.
+See **[BENCHMARKS.md](BENCHMARKS.md)** for current artifacts and historical
+relightable measurements.

@@ -2,10 +2,36 @@
 
 The app has a live **FPS / benchmark** panel and overlay. It reports wall-clock
 FPS/frame time, average draw calls and triangles (**color + shadow passes**),
-LOD counts, capture duration, and estimated capture GPU memory. Use **Save last
-JSON** to keep a result. `?stats=0` hides the overlay.
+LOD counts, capture duration, and estimated scene/capture/CPU/GPU memory. Use
+**Save last JSON** to keep a result. `?stats=0` hides the overlay.
 
-## Current relightable G-buffer measurement
+## Current baked PBR + compression checkpoint
+
+The default is fixed-light PBR beauty baking at 64² / 8 yaw / 45° pitch with a
+1024 shadow map and capability-detected ASTC 4×4, BC7, ETC2, or BC3 compression.
+Close views retain full geometry. All current browser measurements below used
+Chrome/ANGLE SwiftShader; they are correctness and relative-cost references, not
+hardware FPS promises.
+
+| Artifact | Result |
+|---|---|
+| `[forest-default.json](benchmarks/forest-default.json)` | Four assets / 104 views; 129.78 s capture; **29.04 MiB** estimated total; byte-exact compressed round trip. |
+| `[minimum-far.json](benchmarks/minimum-far.json)` | One default-preset asset; 7.80 s capture; distant tree-only RMSE **11.78**; 19.46 MiB estimated total. |
+| `[compression-astc.json](benchmarks/compression-astc.json)` | 128² distant view; ASTC RMSE **12.401**, **1.293 MiB GPU** per asset. |
+| `[compression-rgba8.json](benchmarks/compression-rgba8.json)` | Same view without compression; RMSE **12.445**, **5.167 MiB GPU** per asset. |
+| `[storage-validation.json](benchmarks/storage-validation.json)` | Direct-worker ASTC render and byte-exact export → import → export; successful fresh bake after worker disposal. |
+| `[relit-validation.json](benchmarks/relit-validation.json)` | Optional two-array relightable path; compressed round trip and post-disposal rebuild also pass. |
+| `[grove-comparison.json](benchmarks/grove-comparison.json)` | Baked groves versus composed cards: RMSE **4.49**, 6.46 versus 4.14 FPS; composed uses less capture memory. |
+| `[shadow-comparison.json](benchmarks/shadow-comparison.json)` | 2048/4096 RMSE **1.85**, 1024/4096 **3.62**; shadow estimates 32/128/8 MiB. |
+| `[budget-validation.json](benchmarks/budget-validation.json)` | Excessive capture and total allocations both rejected before baking. |
+| `[overlap-comparison.json](benchmarks/overlap-comparison.json)` | Two-tree edge/stacking fixture with raw, forced-card, mixed, and Auto LOD panels. **Auto LOD vs raw RMSE 0**; forced cards 40.63 full / 53.80 overlap RMSE, documenting remaining flat-card parallax limits. |
+
+Compressed captures retain an equal-sized compressed CPU payload for direct
+export. Thus compression reduces GPU capture memory by about 4× and retained
+CPU + GPU capture memory by about 2×. RGBA8 captures retain no CPU pixels between
+exports. See README for preset tables and budget limitations.
+
+## Historical relightable G-buffer measurement
 
 Measured with Chrome/ANGLE SwiftShader, not a hardware GPU. Absolute FPS is
 therefore extremely low; relative raw-vs-impostor cost is the useful reference.
@@ -54,7 +80,7 @@ claim of unlimited visual density: overdraw, fog, texture bandwidth, and
 placement-update time still apply. A stitched panorama ring is the appropriate
 next step when per-instance horizon cost becomes the bottleneck.
 
-## Current capture memory formula
+## Legacy relightable capture memory formula
 
 For each used asset:
 
@@ -77,9 +103,10 @@ used assets, not the five-asset examples below.
 | 256², 24 yaw, 30° pitch | 122 | 81.3 | 407 |
 | 512², 24 yaw, 15° pitch | 266 | 709.3 | 3547 |
 
-The default is intentionally high-angle and memory-intensive. Use a lower preset
-on integrated GPUs. Capture resolution affects memory quadratically; yaw and
-pitch density affect it linearly.
+This formula applies only to the optional relightable path. The default baked
+path uses one array, and compressed hardware formats use block-level accounting.
+Capture resolution affects uncompressed memory quadratically; yaw and pitch
+density affect it linearly.
 
 ## When does raw 3D become more efficient?
 
