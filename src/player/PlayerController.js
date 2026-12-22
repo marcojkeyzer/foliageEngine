@@ -2,42 +2,76 @@ import * as THREE from 'three';
 
 export const PLAYER_MODES = Object.freeze({ FIRST: 'first', THIRD: 'third' });
 
-/** Drop-in low-poly character; origin is at the feet and forward is +Z. */
+/**
+ * Drop-in low-poly character; origin is at the feet and forward is +Z.
+ * All seven visible parts share one instanced draw call. Empty pivot nodes
+ * retain the simple limb-animation API without adding renderable meshes.
+ */
 export function createPlayerCharacter({ color = 0x3f6f8f, accent = 0xd7b58a } = {}) {
   const group = new THREE.Group();
   group.name = 'drop-in-player-character';
-  const bodyMaterial = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0 });
-  const skinMaterial = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.88 });
-  const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x26313a, roughness: 0.92 });
-  const add = (geometry, material, name, x, y, z, parent = group) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = name;
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
+  const geometry = new THREE.SphereGeometry(1, 12, 8);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.86, metalness: 0,
+  });
+  const mesh = new THREE.InstancedMesh(geometry, material, 7);
+  mesh.name = 'player-batched-parts';
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  group.add(mesh);
 
-  add(new THREE.CapsuleGeometry(0.27, 0.55, 5, 10), bodyMaterial, 'torso', 0, 1.12, 0);
-  add(new THREE.SphereGeometry(0.20, 16, 12), skinMaterial, 'head', 0, 1.65, 0);
-  add(new THREE.BoxGeometry(0.08, 0.07, 0.10), skinMaterial, 'nose', 0, 1.65, 0.19);
   const leftArm = new THREE.Group();
   const rightArm = new THREE.Group();
   leftArm.position.set(-0.34, 1.38, 0);
   rightArm.position.set(0.34, 1.38, 0);
-  group.add(leftArm, rightArm);
-  add(new THREE.CapsuleGeometry(0.075, 0.48, 4, 8), bodyMaterial, 'left-arm', 0, -0.27, 0, leftArm);
-  add(new THREE.CapsuleGeometry(0.075, 0.48, 4, 8), bodyMaterial, 'right-arm', 0, -0.27, 0, rightArm);
   const leftLeg = new THREE.Group();
   const rightLeg = new THREE.Group();
   leftLeg.position.set(-0.14, 0.78, 0);
   rightLeg.position.set(0.14, 0.78, 0);
-  group.add(leftLeg, rightLeg);
-  add(new THREE.CapsuleGeometry(0.09, 0.52, 4, 8), darkMaterial, 'left-leg', 0, -0.36, 0, leftLeg);
-  add(new THREE.CapsuleGeometry(0.09, 0.52, 4, 8), darkMaterial, 'right-leg', 0, -0.36, 0, rightLeg);
+  group.add(leftArm, rightArm, leftLeg, rightLeg);
+
+  const bodyColor = new THREE.Color(color);
+  const skinColor = new THREE.Color(accent);
+  const darkColor = new THREE.Color(0x26313a);
+  const descriptors = [
+    { offset: [0, 1.12, 0], scale: [0.30, 0.46, 0.25], color: bodyColor },
+    { offset: [0, 1.65, 0], scale: [0.20, 0.20, 0.20], color: skinColor },
+    { offset: [0, 1.65, 0.19], scale: [0.04, 0.035, 0.05], color: skinColor },
+    { offset: [0, -0.27, 0], scale: [0.075, 0.30, 0.075], color: bodyColor, pivot: leftArm },
+    { offset: [0, -0.27, 0], scale: [0.075, 0.30, 0.075], color: bodyColor, pivot: rightArm },
+    { offset: [0, -0.36, 0], scale: [0.09, 0.34, 0.09], color: darkColor, pivot: leftLeg },
+    { offset: [0, -0.36, 0], scale: [0.09, 0.34, 0.09], color: darkColor, pivot: rightLeg },
+  ];
+  const dummy = new THREE.Object3D();
+  const localMatrix = new THREE.Matrix4();
+  const partMatrix = new THREE.Matrix4();
+  const updatePose = () => {
+    for (let index = 0; index < descriptors.length; index++) {
+      const part = descriptors[index];
+      dummy.position.fromArray(part.offset);
+      dummy.scale.fromArray(part.scale);
+      dummy.quaternion.identity();
+      dummy.updateMatrix();
+      localMatrix.copy(dummy.matrix);
+      if (part.pivot) {
+        part.pivot.updateMatrix();
+        partMatrix.multiplyMatrices(part.pivot.matrix, localMatrix);
+      } else {
+        partMatrix.copy(localMatrix);
+      }
+      mesh.setMatrixAt(index, partMatrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+
+  descriptors.forEach((part, index) => mesh.setColorAt(index, part.color));
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   group.userData.parts = { leftArm, rightArm, leftLeg, rightLeg };
+  group.userData.updatePose = updatePose;
   group.userData.height = 1.85;
+  updatePose();
   return group;
 }
 
@@ -251,6 +285,7 @@ export class PlayerController {
       parts.leftLeg.rotation.x = -swing;
       parts.rightLeg.rotation.x = swing;
     }
+    this.character.userData.updatePose?.();
     this.character.position.copy(this.position);
     this.character.rotation.y = this.yaw;
 

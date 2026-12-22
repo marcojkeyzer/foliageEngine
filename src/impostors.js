@@ -68,7 +68,7 @@ export function makeArrayTexture(data, tile, views, name, colorSpace, anisotropy
 export class ImpostorCapture {
   constructor(mainRenderer, windUniforms, {
     tile = 256, views = 24, pitchStep = 15, alphaTest = 0.18, compression = null,
-    stageTimeout = 120000,
+    stageTimeout = 120000, anisotropy = 8,
   } = {}) {
     this.mainRenderer = mainRenderer;
     this.tile = tile;
@@ -96,7 +96,9 @@ export class ImpostorCapture {
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.shadowMap.enabled = false;
     this.scene = new THREE.Scene();
-    this.anisotropy = Math.min(8, mainRenderer.capabilities.getMaxAnisotropy());
+    this.anisotropy = Math.max(1, Math.min(
+      anisotropy, mainRenderer.capabilities.getMaxAnisotropy()
+    ));
   }
 
   _recordFallback(stage, error) {
@@ -239,6 +241,7 @@ export class ImpostorCapture {
       center, size: worldSize, views: this.views, yawViews: this.yawViews,
       pitchStep: this.pitchStep, pitchRings: this.pitchRings,
       tile: this.tile, alphaTest: this.alphaTest,
+      anisotropy: this.anisotropy,
       lightingMode: 'relit', lighting: null,
       alphaHandling: 'coverage-preserving-edge-bleed-v1',
       compression: albedoTexture.userData.compression || 'rgba8',

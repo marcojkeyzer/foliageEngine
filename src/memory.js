@@ -139,8 +139,12 @@ function imageBaseBytes(texture) {
   return { cpu: width * height * 4, width, height };
 }
 
-/** Estimate retained scene resources, excluding separately measured captures. */
-export function measureSceneMemory(scene) {
+/**
+ * Estimate retained scene resources, excluding separately measured captures.
+ * Additional roots can include capture-only sources without reparenting them.
+ * Shared buffers/textures are still counted once across all roots.
+ */
+export function measureSceneMemory(scene, additionalRoots = []) {
   const geometryBuffers = new Set();
   const textures = new Set();
   const shadowTargets = new Set();
@@ -158,7 +162,7 @@ export function measureSceneMemory(scene) {
     }
   };
 
-  scene.traverse((object) => {
+  const visit = (object) => {
     if (object.geometry) {
       retainBuffer(object.geometry.index);
       for (const attribute of Object.values(object.geometry.attributes)) retainBuffer(attribute);
@@ -183,7 +187,9 @@ export function measureSceneMemory(scene) {
         }
       }
     }
-  });
+  };
+  scene.traverse(visit);
+  for (const root of additionalRoots) root?.traverse?.(visit);
 
   let geometryCpuBytes = 0;
   for (const buffer of geometryBuffers) geometryCpuBytes += buffer.byteLength;

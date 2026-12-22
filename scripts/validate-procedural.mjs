@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const url = process.env.FOLIAGE_URL
-  || 'http://localhost:4184/?world=procedural&player=1&playerMode=third&variants=10&capture=64&views=4&pitch=45&compression=off&captureSelfShadows=0&spawnDensity=0.08&terrainChunks=2&horizonRadius=192&shadowSize=512';
+  || 'http://localhost:4184/?world=procedural&impostorOnly=1&player=1&playerMode=third&variants=10&capture=64&views=4&pitch=45&compression=off&captureSelfShadows=0&spawnDensity=0.08&terrainChunks=2&horizonRadius=192&shadowSize=512&resolutionScale=0.75&anisotropy=2';
 const browser = await puppeteer.launch({
   executablePath: chrome,
   headless: true,
@@ -17,6 +17,28 @@ page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
 page.on('console', (message) => {
   if (message.type() === 'error') errors.push(`console: ${message.text()}`);
 });
+
+async function measureResolution(scale) {
+  return page.evaluate(async (resolutionScale) => {
+    const app = window.__foliage;
+    app.forestSettings.resolutionScale = resolutionScale;
+    app.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * resolutionScale);
+    app.forest.setBenchmarkMode('auto');
+    app.forest.update(true);
+    app.performanceMonitor.reset();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    app.performanceMonitor.reset();
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    return {
+      ...app.performanceMonitor.sessionStats(),
+      resolutionScale,
+      pixelRatio: app.renderer.getPixelRatio(),
+      treeCards: app.forest.stats.treeCards,
+      representedTrees: app.forest.stats.representedTrees,
+      culledTrees: app.forest.stats.culledTrees,
+    };
+  }, scale);
+}
 
 async function measure(mode) {
   return page.evaluate(async (benchmarkMode) => {
@@ -38,13 +60,28 @@ async function measure(mode) {
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.__foliage?.ready === true, { timeout: 180000 });
-  await new Promise((resolve) => setTimeout(resolve, 1200));
+  await new Promise((resolve) => setTimeout(resolve, 2500));
   const initial = await page.evaluate(() => {
     const app = window.__foliage;
     app.forestSettings.totalMemoryBudgetMiB = 8192;
     const budget = app.validateMemoryControls();
+    const previousMode = app.forest.benchmarkMode;
+    app.forest.setBenchmarkMode('raw');
+    const rawRejected = app.forest.benchmarkMode !== 'raw' && !app.forest.rawGroup;
+    app.forest.setBenchmarkMode(previousMode);
+    let characterRenderableMeshes = 0;
+    app.playerController.character.traverse((child) => { if (child.isMesh) characterRenderableMeshes++; });
     return {
       captureError: app.forest.captureStats.lastError,
+      captureOnly: app.forestSettings.impostorOnly,
+      heroInScene: app.heroAsset.group.parent !== null,
+      fullPoolClones: app.forest.fullPools.reduce((sum, pool) => sum + pool.length, 0),
+      rawRejected,
+      runtimeFullTrees: app.forest.stats.fullTrees,
+      runtimeFullLeafInstances: app.forest.stats.fullLeafInstances,
+      characterRenderableMeshes,
+      captureAnisotropy: app.forest.treeCaptures[0]?.albedoTexture?.anisotropy || 0,
+      resolutionScale: app.forestSettings.resolutionScale,
       proceduralWorld: app.proceduralWorld,
       terrainChunks: app.terrain?.chunks.size || 0,
       treeChunks: app.spawnStream?.chunks.size || 0,
@@ -79,6 +116,20 @@ try {
   );
   const forced = summarize(runs.impostor);
   const auto = summarize(runs.auto);
+
+  const resolutionRuns = { full: [], scaled: [] };
+  for (const scale of [1, 0.75, 0.75, 1]) {
+    resolutionRuns[scale === 1 ? 'full' : 'scaled'].push(await measureResolution(scale));
+  }
+  const fullResolution = summarize(resolutionRuns.full);
+  const scaledResolution = summarize(resolutionRuns.scaled);
+  await page.evaluate((scale) => {
+    const app = window.__foliage;
+    app.forestSettings.resolutionScale = scale;
+    app.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * scale);
+    app.forest.update(true);
+  }, initial.resolutionScale);
+
   await page.keyboard.press('KeyV');
   await page.keyboard.down('KeyW');
   await new Promise((resolve) => setTimeout(resolve, 650));
@@ -106,6 +157,15 @@ try {
       autoCameraAndShadowCulled: auto,
       fpsRatio: forced.fps > 0 ? auto.fps / forced.fps : 0,
       frameTimeReduction: forced.frameMs > 0 ? 1 - auto.frameMs / forced.frameMs : 0,
+      resolutionABBA: {
+        protocol: 'ABBA: 1.0 / 0.75 / 0.75 / 1.0; medians reported',
+        runs: resolutionRuns,
+        fullResolution,
+        scaledResolution,
+        fpsRatio: fullResolution.fps > 0 ? scaledResolution.fps / fullResolution.fps : 0,
+        frameTimeReduction: fullResolution.frameMs > 0
+          ? 1 - scaledResolution.frameMs / fullResolution.frameMs : 0,
+      },
     },
     moved,
     errors,
@@ -114,6 +174,10 @@ try {
     && initial.proceduralWorld && initial.terrainChunks > 0 && initial.treeChunks > 0
     && initial.placements > 0 && initial.variants.length === 10
     && initial.biomes.length === 5
+    && initial.captureOnly && !initial.heroInScene && initial.fullPoolClones === 0
+    && initial.rawRejected && initial.runtimeFullTrees === 0
+    && initial.runtimeFullLeafInstances === 0 && initial.characterRenderableMeshes === 1
+    && initial.captureAnisotropy === 2 && initial.resolutionScale === 0.75
     && initial.characterVisible && initial.budgetAccepted && initial.budgetLimitMiB === 8192
     && moved.player.mode === 'first' && moved.distance > 0.001
     && auto.culledTrees > 0 && auto.treeCards < forced.treeCards;

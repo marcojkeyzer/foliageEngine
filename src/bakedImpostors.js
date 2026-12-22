@@ -76,7 +76,7 @@ export class BakedImpostorCapture {
   constructor(mainRenderer, windUniforms, {
     tile = 256, views = 24, pitchStep = 15, alphaTest = 0.42,
     runtimeAlphaTest = 0.02, lights, compression = null, distance = null,
-    selfShadows = false, stageTimeout = 120000,
+    selfShadows = false, stageTimeout = 120000, anisotropy = 8,
   } = {}) {
     if (!lights) throw new Error('Baked impostor capture requires the scene lighting state.');
     this.mainRenderer = mainRenderer;
@@ -111,7 +111,9 @@ export class BakedImpostorCapture {
     this.renderer.shadowMap.enabled = this.selfShadows && mainRenderer.shadowMap.enabled && lights.sun.castShadow;
     this.renderer.shadowMap.type = mainRenderer.shadowMap.type;
     this.scene = new THREE.Scene();
-    this.anisotropy = Math.min(8, mainRenderer.capabilities.getMaxAnisotropy());
+    this.anisotropy = Math.max(1, Math.min(
+      anisotropy, mainRenderer.capabilities.getMaxAnisotropy()
+    ));
 
     this.sun = new THREE.DirectionalLight();
     this.sun.castShadow = this.selfShadows && lights.sun.castShadow;
@@ -254,6 +256,7 @@ export class BakedImpostorCapture {
       pitchStep: this.pitchStep,
       pitchRings: this.pitchRings,
       tile: this.tile,
+      anisotropy: this.anisotropy,
       projection: 'orthographic',
       alphaHandling: 'coverage-preserving-edge-bleed-v1',
       fov: null,

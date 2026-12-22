@@ -54,6 +54,7 @@ function captureManifest(capture, record) {
     pitchRings: capture.pitchRings,
     tile: capture.tile,
     alphaTest: capture.alphaTest,
+    anisotropy: capture.albedoTexture?.anisotropy || capture.anisotropy || 8,
     projection: capture.projection || 'orthographic',
     fov: capture.fov ?? null,
     referenceDistance: capture.referenceDistance ?? null,
@@ -215,13 +216,17 @@ export async function readForestPackage(buffer) {
   return { app: root.app, captures };
 }
 
-function textureFromRecord(record, manifest, prefix, renderer, name, defaultColorSpace) {
+function textureFromRecord(
+  record, manifest, prefix, renderer, name, defaultColorSpace, requestedAnisotropy
+) {
   const metadata = manifest[prefix] || (prefix === 'albedo' ? {
     compression: manifest.compression || 'rgba8',
     mipmaps: [],
   } : { compression: 'rgba8', mipmaps: [] });
   const compression = metadata.compression || 'rgba8';
-  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const anisotropy = Math.max(1, Math.min(
+    requestedAnisotropy ?? 8, renderer.capabilities.getMaxAnisotropy()
+  ));
   let texture;
   if (compression !== 'rgba8') {
     if (!isCompressionSupported(renderer, compression)) {
@@ -262,16 +267,18 @@ function textureFromRecord(record, manifest, prefix, renderer, name, defaultColo
   return texture;
 }
 
-export function captureFromPackage(record, renderer) {
+export function captureFromPackage(record, renderer, { anisotropy = null } = {}) {
   const m = record.manifest;
+  const targetAnisotropy = anisotropy ?? m.anisotropy ?? 8;
   const lightingMode = m.lightingMode || 'relit';
   const albedoTexture = textureFromRecord(
     record, m, 'albedo', renderer,
     lightingMode === 'baked' ? 'foliage-baked-color-coverage' : 'foliage-albedo-mask',
-    THREE.SRGBColorSpace
+    THREE.SRGBColorSpace, targetAnisotropy
   );
   const normalTexture = lightingMode === 'baked' && !m.normal ? null : textureFromRecord(
-    record, m, 'normal', renderer, 'foliage-world-normal-coverage', THREE.NoColorSpace
+    record, m, 'normal', renderer, 'foliage-world-normal-coverage', THREE.NoColorSpace,
+    targetAnisotropy
   );
   return {
     texture: albedoTexture,
@@ -285,6 +292,7 @@ export function captureFromPackage(record, renderer) {
     pitchRings: m.pitchRings,
     tile: m.tile,
     alphaTest: m.alphaTest,
+    anisotropy: albedoTexture.anisotropy,
     projection: m.projection || 'orthographic',
     fov: m.fov ?? null,
     referenceDistance: m.referenceDistance ?? null,

@@ -138,9 +138,137 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    #global-menu {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      padding: 8px 14px;
+      border: 1px solid rgba(143, 208, 168, 0.55);
+      border-radius: 6px;
+      background: rgba(13, 17, 23, 0.88);
+      color: #e8eef2;
+      cursor: pointer;
+      font: 11px ui-monospace, 'SF Mono', Menlo, monospace;
+      letter-spacing: 0.04em;
+    }
+    #global-menu:hover, #global-menu:focus-visible {
+      border-color: #8fd0a8;
+      background: #1d3528;
+      outline: none;
+    }
+    #global-menu[hidden] { display: none; }
+    body.menu-open #global-menu { display: none; }
+
+    #scene-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      overflow: auto;
+      padding: 32px 24px;
+      color: #e8eef2;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(53, 94, 87, 0.34), transparent 38%),
+        radial-gradient(circle at 84% 86%, rgba(42, 70, 104, 0.32), transparent 42%),
+        #0d1117;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    }
+    #scene-menu[hidden] { display: none; }
+    .menu-panel { width: min(1040px, 100%); }
+    .menu-kicker {
+      margin-bottom: 12px;
+      color: #8fd0a8;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+    .menu-panel h1 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(34px, 5vw, 58px);
+      font-weight: 400;
+      letter-spacing: 0.02em;
+    }
+    .menu-intro {
+      max-width: 680px;
+      margin: 12px 0 28px;
+      color: #9fb4c0;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .scene-card {
+      position: relative;
+      display: flex;
+      min-height: 230px;
+      flex-direction: column;
+      padding: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(159, 180, 192, 0.22);
+      border-radius: 12px;
+      background: rgba(20, 29, 36, 0.82);
+      color: #e8eef2;
+      text-decoration: none;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+    .scene-card:hover, .scene-card:focus-visible {
+      transform: translateY(-3px);
+      border-color: #8fd0a8;
+      background: rgba(27, 41, 46, 0.96);
+      outline: none;
+    }
+    .scene-card .scene-number {
+      color: #657f89;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+    }
+    .scene-card h2 {
+      margin: 28px 0 10px;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 24px;
+      font-weight: 400;
+    }
+    .scene-card p {
+      color: #9fb4c0;
+      font-size: 11px;
+      line-height: 1.65;
+    }
+    .scene-card .scene-tag {
+      margin-top: auto;
+      padding-top: 22px;
+      color: #8fd0a8;
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .scene-card.experimental .scene-tag { color: #e7c66a; }
+    .menu-footer {
+      margin-top: 20px;
+      color: #657f89;
+      font-size: 10px;
+      line-height: 1.6;
+    }
+    body.menu-open #title,
+    body.menu-open #perf-overlay,
+    body.menu-open #hint,
+    body.menu-open #capture-status,
+    body.menu-open #capture-diagnostics { display: none; }
+    @media (max-width: 760px) {
+      #scene-menu { place-items: start center; }
+      .menu-grid { grid-template-columns: 1fr; }
+      .scene-card { min-height: 190px; }
+      .scene-card h2 { margin-top: 18px; }
+    }
+
     /* lil-gui theming */
     .lil-gui {
-      --background-color: rgba(16, 22, 28, 0.82);
+      --background-color: rgba(16, 22, 28, 0.94);
       --text-color: #d8e2e8;
       --title-background-color: rgba(16, 22, 28, 0.9);
       --title-text-color: #e8eef2;
@@ -149,7 +277,7 @@
       --focus-color: rgba(255,255,255,0.18);
       --number-color: #8fd0a8;
       --string-color: #8fd0a8;
-      backdrop-filter: blur(10px);
+      backdrop-filter: none;
       border-radius: 10px !important;
       max-height: calc(100vh - 24px);
       overflow-x: hidden;
@@ -161,6 +289,42 @@
 </head>
 <body>
   <div id="app"></div>
+  <button id="global-menu" type="button" hidden>☰ Main menu</button>
+
+  <main id="scene-menu" aria-labelledby="scene-menu-title" hidden>
+    <div class="menu-panel">
+      <div class="menu-kicker">Foliage / scene lab</div>
+      <h1 id="scene-menu-title">Choose a scene</h1>
+      <p class="menu-intro">
+        Explore the streamed procedural world, inspect the original full-density hero,
+        or open the optional shared-cache card experiment.
+      </p>
+      <div class="menu-grid">
+        <a class="scene-card" href="?world=procedural">
+          <span class="scene-number">01 / WORLD</span>
+          <h2>Procedural world</h2>
+          <p>Streamed terrain, five biomes, reusable tree variants, and the drop-in player controller.</p>
+          <span class="scene-tag">Open procedural world →</span>
+        </a>
+        <a class="scene-card" href="?world=legacy&amp;forest=0">
+          <span class="scene-number">02 / HERO</span>
+          <h2>Hero overview</h2>
+          <p>The original flat-ground tree inspector with full-density geometry and orbit/free-look controls.</p>
+          <span class="scene-tag">Inspect full geometry →</span>
+        </a>
+        <a class="scene-card experimental" href="?scene=cached">
+          <span class="scene-number">03 / EXPERIMENT</span>
+          <h2>Cached card prototype</h2>
+          <p>Three shared static PBR captures, nearest or centre-FOV references, dense individual cards, and shader wind. No groves.</p>
+          <span class="scene-tag">Open experimental prototype →</span>
+        </a>
+      </div>
+      <p class="menu-footer">
+        Explicit scene URLs bypass this menu. The prototype is a shared-view approximation,
+        not a replacement for the production impostor renderer. WebGL2 is required.
+      </p>
+    </div>
+  </main>
 
   <div id="title">
     <h1>Foliage</h1>
@@ -171,7 +335,7 @@
   <div id="hint">P player · V first/third · WASD move/fly · mouse look · Space jump/up · Shift boost · C orbit/look</div>
   <div id="capture-status" role="status" aria-live="polite"></div>
   <section id="capture-diagnostics" role="alert" aria-live="assertive" hidden>
-    <h2 id="capture-diagnostics-title">Capture failed — full 3D geometry remains active</h2>
+    <h2 id="capture-diagnostics-title">Capture diagnostics</h2>
     <div id="capture-error-details"></div>
     <div id="capture-fallbacks"></div>
     <button id="capture-retry" type="button">Retry capture</button>
@@ -180,10 +344,10 @@
 
   <div id="loading">
     <div class="spinner"></div>
-    <div id="loading-text">growing procedural world…</div>
+    <div id="loading-text">loading scene…</div>
   </div>
   <input id="asset-import" type="file" accept=".zip,application/zip" style="display: none" />
 
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/bootstrap.js"></script>
 </body>
 </html>

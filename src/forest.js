@@ -150,10 +150,8 @@ export class Forest {
     this._createLayouts();
     this._createPlacements();
     this._createBatches();
-    // Legacy fixtures keep real geometry visible until every card exists.
-    // Streamed worlds retain captured cards and the hero instead of creating
-    // thousands of raw draw calls while the first bake is in progress.
-    this.fullGeometryFallback = !this.placementProvider;
+    // Only legacy non-capture-only mode may show runtime source geometry.
+    this.fullGeometryFallback = !this.settings.impostorOnly && !this.placementProvider;
     this.update(true);
     if (capture) await this._captureAll(generation);
     else await disposeTextureCompression();
@@ -448,16 +446,18 @@ export class Forest {
       this._createBatch(null, groveCounts[index])
     ));
 
-    this.fullPools = this.variants.map((asset) => {
-      const pool = [];
-      for (let i = 0; i < this.settings.maxFull; i++) {
-        const clone = cloneTreeView(asset);
-        clone.visible = false;
-        this.group.add(clone);
-        pool.push(clone);
-      }
-      return pool;
-    });
+    this.fullPools = this.settings.impostorOnly
+      ? this.variants.map(() => [])
+      : this.variants.map((asset) => {
+        const pool = [];
+        for (let i = 0; i < this.settings.maxFull; i++) {
+          const clone = cloneTreeView(asset);
+          clone.visible = false;
+          this.group.add(clone);
+          pool.push(clone);
+        }
+        return pool;
+      });
     this.treeCaptures = this.variants.map(() => null);
     this.groveCaptures = this.layouts.map(() => null);
   }
@@ -518,7 +518,7 @@ export class Forest {
     this.stats.capturedAssets = this.treeCaptures.filter(Boolean).length
       + this.groveCaptures.filter(Boolean).length;
     this.ready = false;
-    this.fullGeometryFallback = !this.placementProvider;
+    this.fullGeometryFallback = !this.settings.impostorOnly && !this.placementProvider;
     this.update(true);
     await this._captureAll(generation, true);
     if (generation !== this.generation) return;
@@ -538,7 +538,9 @@ export class Forest {
       if (recordMode !== this.settings.lightingMode) {
         throw new Error(`Capture lighting mode '${recordMode}' does not match '${this.settings.lightingMode}'.`);
       }
-      const capture = captureFromPackage(record, this.renderer);
+      const capture = captureFromPackage(record, this.renderer, {
+        anisotropy: this.settings.impostorAnisotropy ?? null,
+      });
       if (record.kind === 'tree' && this.treeBatches[record.index]) {
         this.treeCaptures[record.index] = capture;
         this.treeBatches[record.index].setCapture(capture);
@@ -562,9 +564,12 @@ export class Forest {
 
   _reportCaptureError(error) {
     const diagnostic = asCaptureError(error, this.activeCaptureContext);
-    this.fullGeometryFallback = !this.placementProvider;
+    this.fullGeometryFallback = !this.settings.impostorOnly && !this.placementProvider;
     this.benchmarkMode = 'auto';
-    if (this.heroAsset && this.variants.length) this._updateRawBenchmark();
+    if (this.heroAsset && this.variants.length) {
+      if (this.settings.impostorOnly) this._updateImpostorBenchmark();
+      else this._updateRawBenchmark();
+    }
     this.captureStats.lastError = diagnostic.toJSON();
     if (diagnostic.stage === 'budget') {
       this.captureStats.rejectionReason = diagnostic.underlyingError;
@@ -604,7 +609,7 @@ export class Forest {
       estimateSettings, this.lights.sun.shadow.mapSize.x
     );
     const peakBytes = fallbackBytes + transientBytes;
-    const sceneBytes = measureSceneMemory(this.scene).bytes;
+    const sceneBytes = this.getSceneMemory().bytes;
     const totalPeakBytes = peakBytes + sceneBytes;
     const { captureLimitMiB, totalLimitMiB } = resolveMemoryBudgets(this.settings);
     let rejectionReason = '';
@@ -698,6 +703,7 @@ export class Forest {
         ? (this.variants[0]?.leafMesh.material.alphaTest ?? 0.42)
         : this.settings.captureAlphaTest,
       compression,
+      anisotropy: this.settings.impostorAnisotropy ?? 8,
       stageTimeout: this.settings.captureStageTimeoutMs ?? 120000,
     };
     this.activeCaptureContext = { asset: 'forest', view: null, stage: 'renderer' };
@@ -794,6 +800,12 @@ export class Forest {
     }
   }
 
+  getSceneMemory() {
+    return measureSceneMemory(
+      this.scene, this.variants.map((variant) => variant.group)
+    );
+  }
+
   getCaptureMemory() {
     return measureCaptureMemory(
       [...this.treeCaptures, ...this.groveCaptures],
@@ -839,6 +851,7 @@ export class Forest {
 
   setBenchmarkMode(mode) {
     if (!['auto', 'raw', 'impostor'].includes(mode)) return;
+    if (mode === 'raw' && this.settings.impostorOnly) return;
     this.benchmarkMode = mode;
     this.update(true);
   }
@@ -863,6 +876,10 @@ export class Forest {
   }
 
   _updateRawBenchmark() {
+    if (this.settings.impostorOnly) {
+      this._updateImpostorBenchmark();
+      return;
+    }
     this._ensureRawClones();
     this.rawGroup.visible = true;
     this.heroAsset.group.visible = true;
@@ -932,8 +949,11 @@ export class Forest {
       return;
     }
     if (this.benchmarkMode === 'raw') {
-      this._updateRawBenchmark();
-      return;
+      if (this.settings.impostorOnly) this.benchmarkMode = 'auto';
+      else {
+        this._updateRawBenchmark();
+        return;
+      }
     }
     if (this.benchmarkMode === 'impostor') {
       this._updateImpostorBenchmark();
@@ -1010,7 +1030,7 @@ export class Forest {
     this.heroPlacement.distance = this.camera.position.distanceTo(heroCenter);
     this.heroPlacement.pixels = this._projectedPixelsAtCenter(assetWorldSize(this.heroAsset), heroCenter);
     this._placementLod(this.heroPlacement);
-    const heroFull = !this.treeCaptures[0] || (!this.settings.impostorOnly && shouldUseFullGeometry(
+    const heroFull = !this.settings.impostorOnly && (!this.treeCaptures[0] || shouldUseFullGeometry(
       this.heroPlacement.pixels, fullThreshold, this.heroPlacement.wasFull === true
     ));
     this.heroPlacement.wasFull = heroFull;

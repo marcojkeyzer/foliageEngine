@@ -111,6 +111,23 @@ test('capture accounting does not double-count shared CPU buffers', () => {
   assert.equal(MiB, 1_048_576);
 });
 
+test('capture-only source roots are included without double-counting shared buffers', () => {
+  const sharedGeometry = { attributes: { position: { array: new Float32Array(12) } } };
+  const uniqueGeometry = { attributes: { position: { array: new Float32Array(24) } } };
+  const scene = { traverse: (callback) => callback({ geometry: sharedGeometry }) };
+  const source = {
+    traverse: (callback) => {
+      callback({ geometry: sharedGeometry });
+      callback({ geometry: uniqueGeometry });
+    },
+  };
+  const memory = measureSceneMemory(scene, [source]);
+  assert.equal(memory.geometryCpuBytes,
+    sharedGeometry.attributes.position.array.byteLength
+    + uniqueGeometry.attributes.position.array.byteLength);
+  assert.equal(memory.geometryGpuBytes, memory.geometryCpuBytes);
+});
+
 test('scene accounting separates shared geometry, textures, and shadows', () => {
   const position = { array: new Float32Array(12) };
   const index = { array: new Uint16Array(6) };

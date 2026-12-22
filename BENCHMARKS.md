@@ -5,22 +5,45 @@ FPS/frame time, average draw calls and triangles (**color + shadow passes**),
 LOD counts, capture duration, and estimated scene/capture/CPU/GPU memory. Use
 **Save last JSON** to keep a result. `?stats=0` hides the overlay.
 
-## Procedural dense-world validation
+## Strict capture-only procedural validation
 
-`npm run validate:procedural` checks streamed terrain/trees, all ten biome variations,
-third/first-person movement, shader/browser errors, and an **8192 MiB** accepted budget.
-Its same-camera ABBA profile (auto / forced / forced / auto, median of two 3 s runs per
-mode) compares forced submission of every instance with camera+sun-shadow-frustum culling:
+`npm run validate:procedural` checks streamed terrain/trees, all ten variations and five
+biomes, third/first-person movement, shader/browser errors, and an **8192 MiB** accepted
+budget. It also verifies that the hero source is outside the runtime scene, full-model
+pools are empty, raw mode is rejected, runtime full-tree/leaf counts are zero, capture
+anisotropy is 2×, and the character has exactly one renderable mesh.
+
+### Camera + shadow-frustum culling at 0.75× resolution
+
+Same-camera ABBA (auto / forced / forced / auto), median of two 3 s runs per mode:
 
 | Mode | FPS | Frame time | Draw calls | Trees submitted | Culled |
 |---|---:|---:|---:|---:|---:|
-| Forced all instances | 5.41 | 185.8 ms | 42 | 181 | 0 |
-| Auto camera + shadow culling | 5.64 | 177.7 ms | 26 | 29 | 152 |
+| Forced all instances | 5.63 | 177.7 ms | 30 | 181 | 0 |
+| Auto camera + shadow culling | 5.44 | 183.9 ms | 14 | 29 | 152 |
 
-This is a **1.04× FPS ratio / 4.3% frame-time reduction** in the low-preset Chrome/ANGLE
-SwiftShader test, not a hardware-GPU promise. The test also reduced terrain tessellation
-and chunk overhead. See `benchmarks/procedural-validation.json` for every run and
-`benchmarks/screenshots/procedural-third-person.png` for the reviewed game view.
+Culling substantially reduces submission overhead, but it did **not** produce a consistent
+FPS improvement across runs (this run was 3.5% slower). Together with the other profiles,
+this shows that visible fill cost and software-renderer variance dominate; culling is not
+a substitute for resolution or overdraw optimization.
+
+### Resolution ABBA
+
+Same scene and camera, alternating 1.0 / 0.75 / 0.75 / 1.0, medians reported:
+
+| Resolution scale | FPS | Frame time | Draw calls |
+|---|---:|---:|---:|
+| 1.0× | 3.30 | 303.5 ms | 14 |
+| 0.75× | 5.32 | 187.9 ms | 14 |
+
+This is a **1.62× FPS ratio / 38.1% frame-time reduction**. The player character now adds
+only **two calls** (color + shadow), rather than fourteen. Runtime shader compilation and
+first upload are behind the loading screen, and loading frames are excluded from live FPS.
+
+All these results use low-preset Chrome/ANGLE SwiftShader and are relative comparisons,
+not hardware-GPU promises. See `benchmarks/procedural-validation.json` for every run and
+`benchmarks/screenshots/procedural-third-person.png` for the reviewed game view. Older
+absolute-FPS checkpoints below predate the strict capture-only/runtime changes.
 
 ## Current baked PBR + compression checkpoint
 

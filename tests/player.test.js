@@ -20,6 +20,14 @@ test('drop-in character has animatable limbs and a feet-origin', () => {
   assert.equal(character.position.y, 0);
   assert.ok(character.userData.parts.leftArm);
   assert.ok(character.userData.parts.rightLeg);
+  let renderableMeshes = 0;
+  character.traverse((child) => { if (child.isMesh) renderableMeshes++; });
+  assert.equal(renderableMeshes, 1, 'all visible parts share one draw call');
+  const mesh = character.getObjectByName('player-batched-parts');
+  const beforePose = mesh.instanceMatrix.array.slice();
+  character.userData.parts.leftArm.rotation.x = 0.5;
+  character.userData.updatePose();
+  assert.notDeepEqual(mesh.instanceMatrix.array, beforePose);
   const geometries = new Set();
   const materials = new Set();
   character.traverse((child) => {

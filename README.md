@@ -3,8 +3,10 @@
 A realtime procedural tree, biome, and grove renderer built with Three.js. Bark,
 leaves, terrain, heightmaps, material textures, sky, tree variants, and impostor
 textures are generated at runtime; there are **no image assets** in the project.
-The original flat grove remains the default for benchmark compatibility; open
-**`/?world=procedural`** for streamed biomes and the drop-in player character.
+The root URL opens a scene menu. The original flat grove remains available at
+**`/?world=legacy`** for benchmark compatibility; open **`/?world=procedural`**
+for streamed biomes and the drop-in player character, or **`/?scene=cached`**
+for the optional cached-card prototype.
 
 The default renderer uses fixed-light PBR beauty bakes with hardware texture
 compression. An older relightable G-buffer path remains available for A/B tests.
@@ -18,10 +20,16 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (usually http://localhost:5173). The procedural gameplay
-mode is at **http://localhost:5173/?world=procedural** (third-person player by
-default). Use `?world=procedural&player=0` for orbit/free-look inspection, or
-`?world=legacy` to select the original flat world explicitly.
+Open the URL Vite prints (usually http://localhost:5173). The root displays a
+main menu with **Procedural world**, **Hero overview**, and **Cached card
+prototype** options. Explicit scene URLs bypass the menu; use `?menu=1` to
+return to it.
+
+- Procedural gameplay: **http://localhost:5173/?world=procedural** (third-person
+  player by default). Use `?world=procedural&player=0` for orbit/free-look.
+- Original flat world: **http://localhost:5173/?world=legacy**.
+- Full-geometry hero inspector: **http://localhost:5173/?world=legacy&forest=0**.
+- Experimental cached cards: **http://localhost:5173/?scene=cached**.
 
 ```bash
 npm run build    # production bundle in dist/
@@ -46,6 +54,10 @@ new builds.
 
 ## Controls
 
+- **Main menu** is a persistent global button above every scene. The root URL is
+  the default landing page; `?menu=1` returns to the menu directly.
+- Scene focus returns to the canvas after mouse interaction with menus, GUI
+  buttons, and sliders. Text inputs, textareas, and selects retain keyboard focus.
 - **Drag** to orbit, **scroll** to zoom, **right-drag** to pan.
 - **WASD** to fly along the view direction.
 - **Space** to move world-up, **Ctrl** to move world-down.
@@ -56,7 +68,8 @@ new builds.
 
 ### Player character
 
-- **P** toggles the drop-in character controller; procedural worlds enable it by default.
+- **P** toggles the drop-in character controller; procedural worlds and the cached
+  card prototype enable it by default. Use `?player=0` to start in orbit/fly mode.
 - **Click/drag** for mouse look (pointer lock is requested when available).
 - **WASD** moves relative to the character, **Shift** sprints, and **Space** jumps.
 - **V** switches first-person and third-person cameras; the GUI exposes the same mode,
@@ -69,12 +82,84 @@ grove LOD, shadow size, fog, angle-transition mode, projected texel density,
 memory limits with current/peak/planned usage, capture diagnostics, benchmarks,
 and ZIP export/import.
 
+### Cached card prototype (experimental)
+
+This optional scene is isolated from the production `Forest` renderer. It uses the
+same streamed `TerrainModule` and `PlayerController` as the procedural world.
+Trees are individual deterministic placements—**no groves**—and their positions
+and centers follow terrain height and terrain/placement seed changes. The player
+is enabled by default; **P** toggles it and **V** switches perspective.
+
+Three full-density source models each have a shared static PBR target. Reference
+selection can use the nearest visible instance or the centre-FOV instance. Two
+cache policies are available:
+
+- **Sticky:** one globally active reference capture refreshes during ordinary
+  camera movement; other targets remain reused and report stale status. Automatic
+  selection or a manual type override chooses the active type.
+- **All visible:** camera position/orientation changes beyond the configured
+  epsilon refresh every visible type. Per-type reference changes can also invalidate
+  a target. Set `angleStep=0` for exact views and zero angular epsilon.
+
+Initial population, manual **Recapture all**, and explicit lighting/model edits
+refresh all visible types once, including in sticky mode. The overlay reports
+captures this frame, total captures, cache hits, stale/pending targets, active
+type, and actual target dimensions. A static camera does not recapture merely
+because card wind is animating.
+
+Source wind is frozen. Independent per-instance vertex sway and subtle UV flutter
+animate the cards without recapturing the models. Cards do not cast main-scene
+shadows; the character does, and optional self-shadowing belongs to the static
+offscreen capture. Half-float linear targets are used when supported, with RGBA8
+fallback. Memory estimates conservatively include color, depth, MSAA, and resolve
+storage.
+
+Capture size accepts custom values and 1024/1536/2048/4096 presets, clamped to the
+hardware texture limit. Large allocations request confirmation. Distance LOD has
+near/mid/far thresholds, independent resolution multipliers, and hysteresis. The
+**reference instance's distance band determines resolution for every card sharing
+that model type**; independent per-instance near/far quality would require separate
+distance-band targets. Actual target sizes are shown alongside the base size.
+
+This remains a **shared-view approximation**, not a production impostor replacement.
+Non-reference instances can show the wrong side of a model, reference changes can
+pop, and card wind is not independent leaf simulation. All-visible zero-epsilon
+mode and large captures can be expensive.
+
+```text
+?scene=cached          open the prototype directly
+?player=0              start without the character
+?trees=600             individual placements (prototype-specific meaning)
+?radius=140            placement radius in metres
+?cacheMode=sticky      sticky active-reference policy; use all for all-visible
+?activeVariant=-1      automatic sticky type; 0/1/2 selects a manual type
+?angleStep=0           exact reference views and zero angular epsilon
+?positionEpsilon=0.0001 camera movement threshold in metres
+?reference=center      use centre-FOV instead of nearest reference
+?capture=256           base square capture size; custom values above 1024 allowed
+?nearDistance=60       near/mid distance threshold
+?farDistance=140       mid/far distance threshold
+?nearScale=1           near resolution multiplier
+?midScale=0.75         mid resolution multiplier
+?farScale=0.5          far resolution multiplier
+?lodHysteresis=0.1     distance-band switching hysteresis
+?wind=0.65             card vertex-sway strength
+?uvWind=0.35           card UV-flutter strength
+?selfShadows=1         enable static capture self-shadows
+?terrainChunks=4       streamed terrain chunk radius
+?terrainAmplitude=32   procedural terrain amplitude
+```
+
 ## Quality and memory presets
 
 The legacy world defaults to **Minimum**, favoring low memory and fast bakes. Close
 views use full geometry. Procedural worlds default to 128² / 12 yaw / 30° pitch,
-coverage-safe angle blending, and `impostorOnly` gameplay (disable with
-`?impostorOnly=0`). Cards continuously select mip resolution from each tree's
+coverage-safe angle blending, **0.75× resolution scale**, 2× capture anisotropy, and
+strict `impostorOnly` gameplay (disable with `?impostorOnly=0`). Capture-only sources are
+never added to the runtime scene: there are no full-model pools, raw fallback, or raw
+benchmark. Sources remain offscreen for deterministic recapture and are included in memory
+budgets. Runtime shader compilation/first upload happens behind the loading screen. Cards
+continuously select mip resolution from each tree's
 view-space projected pixel size, with hysteresis only at the deliberate legacy
 full-geometry handoff; there are no discrete resolution-tier crossfades.
 
@@ -94,7 +179,8 @@ textures, instance buffers, and shadow maps are additional. See
 
 ```text
 ?world=procedural   streamed heightfield terrain, five biomes, biome trees, player
-?world=legacy       original flat grove/orbit benchmark world (the root default)
+?world=legacy       original flat grove/orbit benchmark world
+?menu=1             open the global main menu without loading a scene
 ?player=1           enable the character; procedural worlds default to enabled
 ?playerMode=third   third-person start; use first for first-person
 ?playerSpeed=5.2    character movement speed in metres/second
@@ -115,10 +201,13 @@ textures, instance buffers, and shadow maps are additional. See
 ?terrainSegments=12 terrain grid subdivisions per chunk edge
 ?terrainAmplitude=32  procedural height amplitude in metres
 ?terrainScale=240   continental height-noise scale in metres
-?impostorOnly=0     allow full-geometry handoff in procedural gameplay
+?impostorOnly=1     strict capture-only trees; no runtime models or raw fallback
+?impostorOnly=0     allow full-geometry handoff (legacy default is off)
+?resolutionScale=0.75  runtime resolution multiplier (procedural default; legacy 1.0)
+?anisotropy=2       capture anisotropy (procedural default 2; legacy 8)
 ?groveLOD=0         compose groves from tree cards and release grove captures
 ?layout=overlap     deterministic two-tree edge/stacking comparison
-?viewBlend=sharp    nearest-view cards (default); use blended for coverage-safe color blending
+?viewBlend=sharp    nearest-view cards (legacy default); procedural default is blended
 ?texelsPerPixel=1   desired capture texels per projected screen pixel (0.5–2)
 ?msaa=0             disable MSAA and use opaque scale-aware hashed coverage
 ?lighting=relit     use the legacy relightable path instead of baked PBR
@@ -150,7 +239,7 @@ http://localhost:5173/?capture=128&views=12&pitch=30&shadowSize=2048
 |------|---------|
 | `src/terrain/` | Independent heightmaps, five biome palettes, grass/soil/stone composition, procedural textures, and chunk streaming. |
 | `src/tree/` | Ten biome variations, broadleaf/conifer generation parameters, deterministic spawn rules, and chunk streaming. |
-| `src/player/` | Drop-in character mesh and independent first/third-person controller. |
+| `src/player/` | One-draw-call instanced character and independent first/third-person controller. |
 | `src/textures.js` | Seeded RNG, tileable noise, and procedural bark, leaf, and legacy ground textures. |
 | `src/tree.js` | Recursive tapered branches, conifer whorls, palettes, and full-density leaf placement. |
 | `src/treeView.js` | Shared tree assets, full-geometry clones, G-buffer materials, and unwinded PBR beauty materials. |
@@ -166,6 +255,10 @@ http://localhost:5173/?capture=128&views=12&pitch=30&shadowSize=2048
 | `src/captureStore.js` | Versioned ZIP manifests, lazy RGBA readback, and direct compressed-mip packages. |
 | `src/memory.js` | Exact mip/block estimates and scene/capture/CPU/GPU accounting. |
 | `src/main.js` | Renderer, shared lighting, fog, UI, import/export, and composition root; injects terrain into spawning/player and placements into `Forest`. |
+| `src/bootstrap.js` | Root main menu and direct-URL scene entry selection; existing explicit URLs retain the original entry point. |
+| `src/cachedCardPrototype.js` | Experimental deterministic placements, reference selection, static PBR target cache, instanced cards, and card-only wind. |
+| `src/cachedPrototypeMain.js` | Standalone prototype terrain/player renderer, cache/LOD GUI, statistics, and animation loop. |
+| `src/uiControls.js` | Persistent global menu and pointer/focus recovery shared by all scene entry points. |
 | `src/utils/hash.js` | Generic deterministic hash shared without coupling terrain and tree modules. |
 | `public/basis/` | Self-hosted Three.js Basis transcoder and license. |
 
@@ -187,11 +280,11 @@ http://localhost:5173/?capture=128&views=12&pitch=30&shadowSize=2048
 
 ## Baked PBR impostor pipeline
 
-1. **Full-density sources.** Hero and optional background full-LOD pools share geometries,
-   materials, leaf matrices, colors, and textures. LOD switches never reduce leaf instance
-   counts. Procedural `impostorOnly` mode can retire full models during normal gameplay.
-   MSAA coverage (or scale-aware alpha hashing without MSAA) replaces the old fixed cutoff
-   that eroded minified leaves with distance.
+1. **Full-density capture sources.** Legacy mode can share optional background full-LOD
+   pools. Strict `impostorOnly` mode keeps every source model out of the runtime scene and
+   disables full pools, raw fallback, and raw benchmarks; models are used only by offscreen
+   capture clones. MSAA coverage (or scale-aware alpha hashing without MSAA) replaces the
+   old fixed cutoff that eroded minified leaves with distance.
 2. **Real material capture.** Each view is rendered once with clones of the actual
    `MeshStandardMaterial` response, including bark normal/roughness maps, leaf
    emissive response, scene lights, self-shadows, ACES exposure, and output color
@@ -225,8 +318,10 @@ http://localhost:5173/?capture=128&views=12&pitch=30&shadowSize=2048
    mips without a resolution-tier swap. CPU statistics use the same calculation.
 9. **Dense-world performance.** Instance matrices are uploaded only when item identity
    changes. Asset metrics are cached, terrain reuses its height grid for normals, and
-   placements outside both camera and sun-shadow frusta are not submitted. The shadow
-   frustum is included so culling does not remove visible off-screen shadow casters.
+   placements outside both camera and sun-shadow frusta are not submitted. The sky renders
+   last at the far plane, the player uses one instanced draw call, GUI backdrop blur is
+   disabled, and runtime resolution/anisotropy are configurable. Capture-only mode skips
+   invisible runtime rendering during baking and precompiles runtime shaders before play.
 
 The result is visually close at intended LOD distances in the included tests; it
 is **not claimed to be pixel-identical** at every close camera angle.
@@ -247,7 +342,9 @@ The overlay separates:
 - shared geometry and instance buffers, counting retained CPU and GPU copies;
 - procedural texture CPU sources and GPU mip chains;
 - shadow color/depth allocations;
-- conservative transient capture and compression-worker allocations.
+- conservative transient capture and compression-worker allocations;
+- offscreen capture-source geometry, instance buffers, and textures, including roots that
+  are deliberately not children of the runtime scene (shared resources are counted once).
 
 The default ceilings are **1536 MiB for capture allocation** and **2048 MiB for
 scene + capture total**. Neither core resolver imposes a 2 GB maximum: positive values
@@ -326,22 +423,35 @@ npm run compare:distances
 npm run compare:transitions
 npm run validate:diagnostics
 npm run validate:procedural
+npm run validate:cached
 ```
 
 The browser scripts use `CHROME_PATH` if Chrome is not at the documented default
-Windows location. `FOLIAGE_URL` overrides the test URL. Metrics are written to
+Windows location. `FOLIAGE_URL` overrides most test URLs; `FOLIAGE_BASE`
+overrides the cached prototype validator's origin. Metrics are written to
 `benchmarks/`, final review images to `benchmarks/screenshots/`; older scripts
-also write intermediate images to `dist-stable/`.
+also write intermediate images to `dist-stable/`. The cached validator prints
+its JSON result without writing benchmark artifacts.
 
 Recorded checks include:
 
-- Thirty-four deterministic terrain/biome, spawn-stream, variation, player, impostor
-  batch/edge-coverage, LOD, leaf-density, diagnostics, WebGL-error, and memory tests.
-- `benchmarks/procedural-validation.json`: all ten variations load without browser/shader
-  errors, all five biomes occur, third→first-person movement works, an 8192 MiB budget is
-  accepted, and the ABBA same-view profile measured **5.41 → 5.64 FPS** (**1.04×**),
-  **185.8 → 177.7 ms** (**4.3%** lower frame time), and **42 → 26 draw calls** with
-  152/181 represented trees culled in SwiftShader.
+- Forty-nine deterministic terrain/biome, spawn-stream, variation, player, strict
+  capture-only, impostor batch/edge-coverage, LOD, leaf-density, diagnostics, WebGL-error,
+  memory, focus-protection, and cached-card placement/reference/policy/resolution tests.
+- Root/global menu plus cached-prototype browser validation: initial captures and
+  static cache hits, sticky single-type refreshes, all-visible zero-epsilon refreshes,
+  card animation, centre-FOV recapture, far downscaling, 1056px targets, optional
+  self-shadows, procedural terrain/player movement and jumping, button/slider focus
+  recovery, P/V/C/fly keys, and direct hero/procedural URLs pass without browser or
+  shader errors.
+- `benchmarks/procedural-validation.json`: strict scene-graph/raw-mode assertions pass, all
+  ten variations and five biomes load without browser/shader errors, the character uses one
+  renderable mesh, third→first-person movement works, and an 8192 MiB budget is accepted.
+- Same-view SwiftShader ABBA at 0.75× scale reduced **30 → 14 draw calls** and **181 → 29
+  submitted cards**, with 152/181 trees culled; culling did not produce a consistent FPS
+  win, showing that visible fill cost dominates. The resolution ABBA measured
+  **3.30 → 5.32 FPS** (**1.62×**) and **303.5 → 187.9 ms** (**38.1%** lower frame time)
+  at 1.0× versus 0.75×.
 - Byte-exact RGBA readback and RGBA/ASTC export → import → export round trips,
   plus successful baked and relightable captures after worker disposal.
 - Rejection of both capture-budget and total-budget overflows, visible full-model
