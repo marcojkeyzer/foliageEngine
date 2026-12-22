@@ -23,13 +23,22 @@ export class TerrainModule {
     viewDistance = 4,
     textureSize = 128,
     heightOptions = {},
+    biomeOptions = {},
   } = {}) {
     this.seed = seed;
     this.chunkSize = Math.max(8, chunkSize);
     this.segments = Math.max(1, Math.floor(segments));
     this.viewDistance = Math.max(0, Math.floor(viewDistance));
     this.heightfield = heightfield || new Heightfield({ seed, ...heightOptions });
-    this.biomeField = biomeField || new BiomeField({ seed, heightfield: this.heightfield });
+    this.biomeOptions = {
+      scale: biomeField?.scale ?? 420,
+      treeLine: biomeField?.treeLine ?? 12,
+      forcedBiome: biomeField?.forcedBiome ?? null,
+      ...biomeOptions,
+    };
+    this.biomeField = biomeField || new BiomeField({
+      seed, heightfield: this.heightfield, ...this.biomeOptions,
+    });
     this.group = new THREE.Group();
     this.group.name = 'procedural-terrain';
     this.material = createTerrainMaterial({ seed, textureSize });
@@ -191,6 +200,40 @@ export class TerrainModule {
     this.lastChunk.x = Infinity;
   }
 
+  setHeightOptions(options = {}) {
+    const heightOptions = { ...this.heightfield.options, ...options, seed: this.seed };
+    delete heightOptions.heightmap;
+    this.heightfield = new Heightfield(heightOptions);
+    this.biomeField = new BiomeField({
+      seed: this.seed,
+      heightfield: this.heightfield,
+      ...this.biomeOptions,
+    });
+    for (const { mesh } of this.chunks.values()) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+    }
+    this.chunks.clear();
+    this.lastChunk = { x: Infinity, z: Infinity };
+    this.revision++;
+  }
+
+  setBiomeOptions(options = {}) {
+    this.biomeOptions = { ...this.biomeOptions, ...options };
+    this.biomeField = new BiomeField({
+      seed: this.seed,
+      heightfield: this.heightfield,
+      ...this.biomeOptions,
+    });
+    for (const { mesh } of this.chunks.values()) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+    }
+    this.chunks.clear();
+    this.lastChunk = { x: Infinity, z: Infinity };
+    this.revision++;
+  }
+
   setSeed(seed) {
     this.seed = seed;
     const heightOptions = { ...this.heightfield.options, seed };
@@ -199,8 +242,7 @@ export class TerrainModule {
     this.biomeField = new BiomeField({
       seed,
       heightfield: this.heightfield,
-      scale: this.biomeField.scale,
-      treeLine: this.biomeField.treeLine,
+      ...this.biomeOptions,
     });
     for (const { mesh } of this.chunks.values()) {
       mesh.removeFromParent();

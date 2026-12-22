@@ -18,7 +18,8 @@
     "compare:transitions": "node scripts/compare-transitions.mjs",
     "validate:diagnostics": "node scripts/validate-diagnostics.mjs",
     "validate:procedural": "node scripts/validate-procedural.mjs",
-    "validate:cached": "node scripts/validate-cached.mjs"
+    "validate:cached": "node scripts/validate-cached.mjs",
+    "validate:world": "node scripts/validate-world.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",

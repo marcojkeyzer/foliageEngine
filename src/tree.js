@@ -173,6 +173,7 @@ export function generateTree(params) {
 
   // ---- Conifer whorls: a distinct silhouette for boreal/alpine biomes ----
   if (params.growthStyle === 'conifer') {
+    const foliageDensity = Math.max(0.1, params.foliageDensity ?? 1);
     const height = trunkLength * 1.18;
     const leanX = (rand() - 0.5) * trunkLength * 0.05;
     const leanZ = (rand() - 0.5) * trunkLength * 0.05;
@@ -212,11 +213,16 @@ export function generateTree(params) {
         for (let cluster = 0; cluster < clusters; cluster++) {
           const along = 0.30 + (cluster + rand() * 0.65) / clusters * 0.68;
           const center = curve.getPointAt(Math.min(1, along));
-          addLeafCluster(center, direction, Math.max(3, leavesPerTip * 0.24));
+          addLeafCluster(
+            center, direction, Math.max(3, leavesPerTip * 0.24) * foliageDensity
+          );
         }
       }
     }
-    addLeafCluster(trunkCurve.getPointAt(1), new THREE.Vector3(0, 1, 0), leavesPerTip * 0.65);
+    addLeafCluster(
+      trunkCurve.getPointAt(1), new THREE.Vector3(0, 1, 0),
+      leavesPerTip * 0.65 * foliageDensity
+    );
     const merged = mergeGeometries(branchGeoms, false);
     branchGeoms.forEach((geometry) => geometry.dispose());
     merged.computeBoundingSphere();

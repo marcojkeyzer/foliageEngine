@@ -66,6 +66,42 @@ test('spawn streams add/remove chunks without changing reloaded placements', () 
   assert.equal(stream.getPlacements().length, 0);
 });
 
+test('random tree rotations are opt-in and deterministic', () => {
+  const terrain = flatTerrain();
+  const fixed = sampleSpawnChunk(0, 0, { rules, terrain, seed: 19 });
+  assert.ok(fixed.length > 0);
+  assert.ok(fixed.every((placement) => placement.yaw === 0));
+  const rotatingRules = { ...rules, randomRotations: true };
+  const rotating = sampleSpawnChunk(0, 0, { rules: rotatingRules, terrain, seed: 19 });
+  assert.ok(rotating.some((placement) => placement.yaw !== 0));
+  assert.deepEqual(rotating, sampleSpawnChunk(0, 0, {
+    rules: rotatingRules, terrain, seed: 19,
+  }));
+  assert.deepEqual(
+    rotating.map((placement) => placement.position),
+    fixed.map((placement) => placement.position)
+  );
+});
+
+test('reduced variant counts never select unloaded species slots', () => {
+  assert.equal(sampleSpawnChunk(0, 0, {
+    rules, terrain: flatTerrain('wetland'), seed: 5, variantCount: 10,
+  }).length, 0);
+  const temperate = sampleSpawnChunk(0, 0, {
+    rules, terrain: flatTerrain('temperate'), seed: 5, variantCount: 1,
+  });
+  assert.ok(temperate.length > 0);
+  assert.ok(temperate.every((placement) => placement.variant === 0));
+  const stream = new TreeSpawnStream({
+    terrain: flatTerrain('wetland'), rules, seed: 5, variantCount: 14,
+  });
+  stream.update({ x: 0, z: 0 }, true);
+  assert.ok(stream.getPlacements().length > 0);
+  assert.ok(stream.getPlacements().every((placement) => (
+    placement.variant === 12 || placement.variant === 13
+  )));
+});
+
 test('every biome has multiple themed variations and valid spawn slots', () => {
   const biomes = new Set(TREE_VARIATIONS.map((variation) => variation.biome));
   assert.ok(biomes.size >= 4);

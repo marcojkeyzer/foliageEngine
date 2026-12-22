@@ -59,7 +59,7 @@ try {
   ]);
 
   await page.goto(
-    `${base}/?scene=cached&player=0&cacheMode=all&terrainAmplitude=0&terrainChunks=1&depth=3&leaves=8&trees=90&radius=45&capture=64&shadowSize=512&msaa=0&nearScale=1&midScale=1&farScale=1`,
+    `${base}/?scene=cached&player=0&cacheMode=all&variants=3&captureIdleDelay=0&refreshAngle=1&refreshDistance=0.1&focusDwell=0&transitionDuration=0&terrainAmplitude=0&mountainHeight=0&terrainChunks=1&treeChunks=1&stoneChunks=1&spawnDensity=0.08&stoneDensity=0.1&depth=3&leaves=8&capture=64&shadowSize=512&msaa=0&nearScale=1&midScale=1&farScale=1`,
     { waitUntil: 'domcontentloaded', timeout: 60000 }
   );
   await waitReady();
@@ -70,11 +70,15 @@ try {
   }));
   assert.equal(initial.ready, true);
   assert.equal(initial.variants, 3);
-  assert.equal(initial.placements, 90);
-  assert.equal(initial.captures, 3);
-  assert.equal(initial.targets, initial.captures);
+  assert.ok(initial.placements > 0);
+  assert.ok(initial.captures >= 3);
+  assert.ok(initial.targets > 0);
   assert.ok(initial.visibleCards > 0);
   assert.ok(initial.terrainChunks > 0);
+  assert.ok(initial.treeChunks > 0);
+  assert.equal(initial.streaming, true);
+  assert.ok(initial.stones.boulders > 0);
+  assert.ok(initial.stones.drawCalls <= 6);
   assert.equal(initial.treeGroundError, 0);
   assert.equal(initial.globalMenuVisible, true);
   assert.equal(initial.canvasFocused, true);
@@ -119,39 +123,87 @@ try {
   const sticky = await page.evaluate(() => {
     const app = window.__foliage;
     app.prototype.setCacheMode('sticky');
-    app.prototype.setActiveVariant(0);
+    app.prototype.setActiveTree(-1);
     app.prototype.setAngleStep(0);
     app.prototype.update(true);
+    for (let index = 0; index < 100; index++) {
+      app.prototype.update(false, 0.02);
+      if (app.prototype.stats.pendingCaptures === 0
+        && app.prototype.stats.transitioning === 0) break;
+    }
+    const baseKeys = app.prototype.entries.map((entry) => entry.key);
+    const baseTargets = app.prototype.entries.map((entry) => entry.target);
+    const initialStaticBefore = app.prototype.stats.captures;
+    app.prototype.update();
+    const initialStaticDelta = app.prototype.stats.captures - initialStaticBefore;
+
     const before = app.prototype.stats.captures;
-    const keys = [app.prototype.entries[1].key, app.prototype.entries[2].key];
-    const targets = [app.prototype.entries[1].target, app.prototype.entries[2].target];
     app.camera.position.x += 0.25;
     app.camera.lookAt(app.controls.target);
     app.camera.updateMatrixWorld();
     app.prototype.update();
     const movedDelta = app.prototype.stats.captures - before;
+    const activeId = app.prototype.stats.activeTreeId;
+    const previous = app.prototype.individualCaches.get(activeId);
+    const previousTarget = previous?.target;
+    const previousKey = previous?.key;
+    const previousPlacement = previous?.placement;
+    const sibling = app.prototype.placements.find((item) => (
+      item.variant === previousPlacement?.variant && item.id !== activeId
+    ));
+
+    app.prototype.setActiveTree(sibling.id);
+    app.camera.position.x += 0.25;
+    app.camera.lookAt(app.controls.target);
+    app.camera.updateMatrixWorld();
+    const switchBefore = app.prototype.stats.captures;
+    app.prototype.update();
+    const switchDelta = app.prototype.stats.captures - switchBefore;
+    const siblingRecord = app.prototype.individualCaches.get(sibling.id);
     const staticBefore = app.prototype.stats.captures;
     app.prototype.update();
     return {
+      initialStaticDelta,
       movedDelta,
+      switchDelta,
       staticDelta: app.prototype.stats.captures - staticBefore,
-      otherKeysUnchanged: keys.every((key, index) => app.prototype.entries[index + 1].key === key),
-      otherTargetsUnchanged: targets.every((target, index) => app.prototype.entries[index + 1].target === target),
-      stale: app.prototype.stats.staleCaptures,
-      activeVariant: app.prototype.stats.activeVariant,
+      baseKeysUnchanged: baseKeys.every((key, index) => app.prototype.entries[index].key === key),
+      baseTargetsUnchanged: baseTargets.every((target, index) => app.prototype.entries[index].target === target),
+      previousTargetUnchanged: previous.target === previousTarget,
+      previousKeyUnchanged: previous.key === previousKey,
+      differentSiblingTarget: siblingRecord?.target !== previousTarget,
+      differentSiblingKey: siblingRecord?.key !== previousKey,
+      individualCaches: app.prototype.individualCaches.size,
+      activeTreeId: app.prototype.stats.activeTreeId,
     };
   });
+  assert.equal(sticky.initialStaticDelta, 0);
   assert.equal(sticky.movedDelta, 1);
+  assert.equal(sticky.switchDelta, 1);
   assert.equal(sticky.staticDelta, 0);
-  assert.equal(sticky.otherKeysUnchanged, true);
-  assert.equal(sticky.otherTargetsUnchanged, true);
-  assert.ok(sticky.stale >= 1);
-  assert.equal(sticky.activeVariant, 0);
+  assert.equal(sticky.baseKeysUnchanged, true);
+  assert.equal(sticky.baseTargetsUnchanged, true);
+  assert.equal(sticky.previousTargetUnchanged, true);
+  assert.equal(sticky.previousKeyUnchanged, true);
+  assert.equal(sticky.differentSiblingTarget, true);
+  assert.equal(sticky.differentSiblingKey, true);
+  assert.equal(sticky.individualCaches, 2);
+
+  const cleared = await page.evaluate(() => {
+    const app = window.__foliage;
+    app.prototype.clearIndividualCaches();
+    return {
+      count: app.prototype.individualCaches.size,
+      baseTargetsRetained: app.prototype.entries.some((entry) => !!entry.target),
+    };
+  });
+  assert.equal(cleared.count, 0);
+  assert.equal(cleared.baseTargetsRetained, true);
 
   const allAtZero = await page.evaluate(() => {
     const app = window.__foliage;
     app.prototype.setCacheMode('all');
-    app.prototype.setActiveVariant(-1);
+    app.prototype.setActiveTree(-1);
     app.prototype.setAngleStep(0);
     app.prototype.update(true);
     const before = app.prototype.stats.captures;
@@ -159,16 +211,26 @@ try {
     app.camera.updateMatrixWorld();
     app.prototype.update();
     const movedDelta = app.prototype.stats.captures - before;
+    const deltas = [movedDelta];
+    for (let index = 0; index < 12; index++) {
+      const previous = app.prototype.stats.captures;
+      app.prototype.update();
+      const delta = app.prototype.stats.captures - previous;
+      deltas.push(delta);
+      if (delta === 0 && app.prototype.stats.pendingCaptures === 0) break;
+    }
     const staticBefore = app.prototype.stats.captures;
     app.prototype.update();
     return {
       movedDelta,
+      maxDelta: Math.max(...deltas),
       staticDelta: app.prototype.stats.captures - staticBefore,
       angleStep: app.prototype.settings.angleStep,
     };
   });
   assert.equal(allAtZero.angleStep, 0);
-  assert.equal(allAtZero.movedDelta, 3);
+  assert.equal(allAtZero.movedDelta, 1);
+  assert.ok(allAtZero.maxDelta <= 1);
   assert.equal(allAtZero.staticDelta, 0);
 
   const downscaled = await page.evaluate(() => {
@@ -183,7 +245,10 @@ try {
     });
     app.prototype.setCaptureSize(64);
     app.prototype.update(true);
-    return app.prototype.entries.map((entry) => ({
+    for (let index = 0; index < 20 && app.prototype.stats.pendingCaptures > 0; index++) {
+      app.prototype.update();
+    }
+    return app.prototype.entries.filter((entry) => entry.target).map((entry) => ({
       width: entry.target.width,
       band: entry.band,
     }));
@@ -196,15 +261,19 @@ try {
     Object.assign(app.prototype.settings, { nearScale: 1, midScale: 1, farScale: 1 });
     app.prototype.setCaptureSize(1056);
     app.prototype.update(true);
+    for (let index = 0; index < 20 && app.prototype.stats.pendingCaptures > 0; index++) {
+      app.prototype.update();
+    }
     return {
       requested: app.prototype.settings.captureSize,
       maximum: app.prototype.maxCaptureSize,
-      widths: app.prototype.entries.map((entry) => entry.target.width),
+      widths: app.prototype.entries.filter((entry) => entry.target).map((entry) => entry.target.width),
       memory: app.prototype.getCaptureMemory(),
     };
   });
   assert.equal(large.requested, 1056);
   assert.ok(large.maximum >= 1056);
+  assert.ok(large.widths.length > 0);
   assert.ok(large.widths.every((width) => width === 1056));
   assert.ok(large.memory.bytes > 0);
 
@@ -227,7 +296,33 @@ try {
   assert.ok(shadowed.after > shadowed.before);
 
   await page.goto(
-    `${base}/?scene=cached&player=1&playerMode=third&terrainAmplitude=8&terrainChunks=1&depth=3&leaves=8&trees=30&radius=30&capture=32&shadowSize=512&msaa=0`,
+    `${base}/?scene=cached&player=0&cacheMode=sticky&variants=3&captureIdleDelay=0&refreshAngle=1&refreshDistance=0.1&focusDwell=0&transitionDuration=0&terrainAmplitude=0&mountainHeight=0&terrainChunks=1&treeChunks=1&stoneChunks=1&spawnDensity=0.08&stoneDensity=0.1&depth=3&leaves=8&capture=64&shadowSize=512&msaa=0`,
+    { waitUntil: 'domcontentloaded', timeout: 60000 }
+  );
+  await waitReady();
+  const budgetedSticky = await page.evaluate(() => {
+    const app = window.__foliage;
+    const prototype = app.prototype;
+    const deltas = [];
+    for (let index = 0; index < 4; index++) {
+      const before = prototype.stats.captures;
+      prototype.update(true);
+      deltas.push(prototype.stats.captures - before);
+    }
+    return {
+      deltas,
+      capturesThisFrame: prototype.stats.capturesThisFrame,
+      variants: app.variantCount,
+      biomes: app.stats().biomes,
+    };
+  });
+  assert.ok(budgetedSticky.deltas.every((delta) => delta <= 1));
+  assert.ok(budgetedSticky.capturesThisFrame <= 1);
+  assert.equal(budgetedSticky.variants, 3);
+  assert.equal(budgetedSticky.biomes, 7);
+
+  await page.goto(
+    `${base}/?scene=cached&player=1&playerMode=third&terrainAmplitude=8&mountainHeight=0&terrainChunks=1&treeChunks=1&stoneChunks=1&spawnDensity=0.08&stoneDensity=0.1&depth=3&leaves=8&capture=32&shadowSize=512&msaa=0`,
     { waitUntil: 'domcontentloaded', timeout: 60000 }
   );
   await waitReady();
@@ -377,11 +472,13 @@ try {
     animated,
     centred,
     sticky,
+    cleared,
     allAtZero,
     downscaled,
     large: { ...large, memory: large.memory.miB },
     resized,
     shadowed,
+    budgetedSticky,
     terrainPlayer,
     afterGui,
     afterSlider,

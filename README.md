@@ -1,8 +1,10 @@
 # Foliage
 
-A realtime procedural tree, biome, and grove renderer built with Three.js. Bark,
-leaves, terrain, heightmaps, material textures, sky, tree variants, and impostor
-textures are generated at runtime; there are **no image assets** in the project.
+A realtime procedural tree, boulder, biome, and grove renderer built with Three.js.
+Bark, leaves, rocks, terrain, heightmaps, material textures, sky, tree variants,
+and impostor textures are generated at runtime; there are **no image assets** in
+the project. Procedural terrain combines rolling hills with ridged mountain ranges,
+and trees and boulders stream deterministically for unlimited travel.
 The root URL opens a scene menu. The original flat grove remains available at
 **`/?world=legacy`** for benchmark compatibility; open **`/?world=procedural`**
 for streamed biomes and the drop-in player character, or **`/?scene=cached`**
@@ -86,57 +88,101 @@ and ZIP export/import.
 
 This optional scene is isolated from the production `Forest` renderer. It uses the
 same streamed `TerrainModule` and `PlayerController` as the procedural world.
-Trees are individual deterministic placements—**no groves**—and their positions
-and centers follow terrain height and terrain/placement seed changes. The player
-is enabled by default; **P** toggles it and **V** switches perspective.
+Trees are individual deterministic placements—**no groves**—streamed in chunks
+around the camera with no fixed outer radius. Positions and centers follow terrain
+height and terrain/placement seed changes. Random tree yaw is **disabled by default**
+to keep shared captures consistent; enable it with `?randomRotations=1` or the GUI.
+The player is enabled by default; **P** toggles it and **V** switches perspective.
 
-Three full-density source models each have a shared static PBR target. Reference
-selection can use the nearest visible instance or the centre-FOV instance. Two
-cache policies are available:
+The scene uses the shared **14 species across seven biomes** (temperate, boreal,
+desert, tropical, mediterranean, wetland, and alpine). Placements select species
+from the biome sampled by `TerrainModule`; the GUI can force a biome, change its
+region scale/tree line, choose a species mix or one species per biome, and thin
+each biome's density. `TerrainModule.setBiomeOptions()` also accepts climate,
+palette, material, and forced-biome overrides for programmatic customization,
+for example `terrain.setBiomeOptions({ forcedBiome: 'wetland', biomeOverrides: {
+  wetland: { climate: { moisture: 0.9 } },
+} })`.
 
-- **Sticky:** one globally active reference capture refreshes during ordinary
-  camera movement; other targets remain reused and report stale status. Automatic
-  selection or a manual type override chooses the active type.
-- **All visible:** camera position/orientation changes beyond the configured
-  epsilon refresh every visible type. Per-type reference changes can also invalidate
-  a target. Set `angleStep=0` for exact views and zero angular epsilon.
+Two cache policies are available, and **both perform at most one capture per
+update**:
 
-Initial population, manual **Recapture all**, and explicit lighting/model edits
-refresh all visible types once, including in sticky mode. The overlay reports
-captures this frame, total captures, cache hits, stale/pending targets, active
-type, and actual target dimensions. A static camera does not recapture merely
-because card wind is animating.
+- **All visible (default):** the centre-POV tree receives a private double-buffered
+  card while other variant refreshes are queued round-robin. Baseline captures also
+  render into incoming targets, so old images remain bound during their fades.
+  Exact `angleStep=0` views use idle/angular/distance thresholds rather than
+  recapturing on every mouse delta. This is the default with **Centre POV** and
+  **0°**, and random tree rotations are disabled as well.
+- **Sticky:** a centre-FOV or manually selected individual tree gets a private card
+  and capture history, with background baselines retained. Focus has angular
+  hysteresis and a dwell timer. New captures render into an incoming target while
+  the current target remains displayed, followed by a coverage-safe crossfade.
+  A small LRU retains current/previous trees. Missing variant baselines are filled
+  lazily, one per update, including during loading warmup. `update(true)` and the
+  recapture button request only the focused tree in this mode.
+
+In both modes, a small visible-safe LRU retains focused histories and no update
+performs more than one capture. Borrowed baselines are given private captures
+before they can be refreshed, preventing both target starvation and mid-fade swaps.
+
+Focused recapture is deliberately separated from `angleStep`: camera movement
+epsilon, idle delay, angular/distance refresh thresholds, and hard refresh angle
+have independent settings. Retained cards use bounded damped view directions to
+reduce rotation snapping without turning edge-on. Near focused cards use a
+private perspective capture; the focused tree remains a card at close range.
+
+The procedural world also includes denser pine canopies and a `src/stone/` module
+with seeded, deformed boulder geometry, mineral vertex colours, procedural bump
+and roughness maps, and biome/slope-aware placement. `StoneField` consumes
+`TerrainModule.sampleSurface()` and streams boulders with at most six instanced
+draw calls. Mountain height, range scale, and coverage are configurable; setting
+`mountainHeight=0` restores the previous rolling-hill-only height formula.
+The overlay reports per-update and total captures, pending work, active/focus
+candidate IDs, retained histories, and cards currently blending. **Clear
+individual tree history** releases private current/incoming/spare targets and
+returns those trees to their variant baselines.
 
 Source wind is frozen. Independent per-instance vertex sway and subtle UV flutter
 animate the cards without recapturing the models. Cards do not cast main-scene
 shadows; the character does, and optional self-shadowing belongs to the static
 offscreen capture. Half-float linear targets are used when supported, with RGBA8
-fallback. Memory estimates conservatively include color, depth, MSAA, and resolve
-storage.
+fallback. Memory estimates include unique color, depth, MSAA/resolve storage,
+and private transition buffers.
 
 Capture size accepts custom values and 1024/1536/2048/4096 presets, clamped to the
 hardware texture limit. Large allocations request confirmation. Distance LOD has
-near/mid/far thresholds, independent resolution multipliers, and hysteresis. The
-**reference instance's distance band determines resolution for every card sharing
-that model type**; independent per-instance near/far quality would require separate
-distance-band targets. Actual target sizes are shown alongside the base size.
-
-This remains a **shared-view approximation**, not a production impostor replacement.
-Non-reference instances can show the wrong side of a model, reference changes can
-pop, and card wind is not independent leaf simulation. All-visible zero-epsilon
-mode and large captures can be expensive.
+near/mid/far thresholds, independent resolution multipliers, and hysteresis.
+Actual baseline target sizes are shown alongside the base size. This remains a
+shared-view approximation: non-reference instances can show the wrong side of a
+model, and card wind is not independent leaf simulation. Large captures and a
+long all-visible queue can still be expensive.
 
 ```text
 ?scene=cached          open the prototype directly
 ?player=0              start without the character
-?trees=600             individual placements (prototype-specific meaning)
-?radius=140            placement radius in metres
-?cacheMode=sticky      sticky active-reference policy; use all for all-visible
-?activeVariant=-1      automatic sticky type; 0/1/2 selects a manual type
-?angleStep=0           exact reference views and zero angular epsilon
+?variants=14           shared species slots to load (1–14)
+?treeChunks=4          infinite tree-stream radius in 96 m chunks
+?spawnDensity=0.42     base tree candidate probability
+?spawnSpacing=9        deterministic tree-grid spacing in metres
+?randomRotations=0     default fixed yaw; use 1 to enable random tree yaw
+?cacheMode=all         default all-visible queue; sticky is the alternative
+?activeTree=-1         automatic centre-POV tree; a nonnegative ID selects a tree
+?angleStep=0           default exact views with threshold-based refreshes
 ?positionEpsilon=0.0001 camera movement threshold in metres
-?reference=center      use centre-FOV instead of nearest reference
-?capture=256           base square capture size; custom values above 1024 allowed
+?cameraAngleEpsilon=0.35 camera angular idle epsilon (degrees)
+?captureIdleDelay=0.15 delay before ordinary focused recapture
+?refreshAngle=12       angular refresh threshold (degrees)
+?hardRefreshAngle=40   maximum stale angle before immediate refresh
+?refreshDistance=0.35  positional refresh threshold in metres
+?focusHysteresis=5     focus switching margin (degrees)
+?focusDwell=0.12       focus candidate dwell in seconds
+?transitionDuration=0.28 coverage-safe crossfade seconds
+?directionSmoothing=12 bounded card-direction damping
+?maxDirectionLag=35    maximum card/camera direction lag (degrees)
+?historyLimit=2        retained focused-tree histories
+?focusedProjection=perspective near focused capture; orthographic also available
+?reference=center      default centre-POV reference (nearest also available)
+?capture=256           base square capture size
 ?nearDistance=60       near/mid distance threshold
 ?farDistance=140       mid/far distance threshold
 ?nearScale=1           near resolution multiplier
@@ -146,8 +192,21 @@ mode and large captures can be expensive.
 ?wind=0.65             card vertex-sway strength
 ?uvWind=0.35           card UV-flutter strength
 ?selfShadows=1         enable static capture self-shadows
+?biome=auto            force temperate/boreal/desert/tropical/mediterranean/wetland/alpine
+?biomeScale=420        biome climate region scale
+?treeLine=12           altitude used by biome classification
+?density_wetland=1.1   per-biome density multiplier (0–1.5; also other biome IDs)
+?stoneChunks=4         infinite boulder-stream radius in 96 m chunks
+?stoneDensity=0.28     base boulder candidate probability
+?stoneSpacing=18       deterministic boulder-grid spacing in metres
+?stoneVariants=6       instanced boulder shapes (draw-call count)
+?stoneDetail=6         boulder geometry subdivision level (0–6)
+?stoneTextureSize=128  procedural mineral texture resolution
 ?terrainChunks=4       streamed terrain chunk radius
-?terrainAmplitude=32   procedural terrain amplitude
+?terrainAmplitude=32   rolling-hill amplitude in metres
+?mountainHeight=48     additional ridged-mountain height; 0 disables mountains
+?mountainScale=720     mountain-range spacing in metres
+?mountainCoverage=0.52  mountain-range coverage threshold (0–1)
 ```
 
 ## Quality and memory presets
@@ -178,7 +237,7 @@ textures, instance buffers, and shadow maps are additional. See
 ## URL parameters
 
 ```text
-?world=procedural   streamed heightfield terrain, five biomes, biome trees, player
+?world=procedural   streamed heightfield terrain, seven biomes, biome trees, player
 ?world=legacy       original flat grove/orbit benchmark world
 ?menu=1             open the global main menu without loading a scene
 ?player=1           enable the character; procedural worlds default to enabled
@@ -188,7 +247,7 @@ textures, instance buffers, and shadow maps are additional. See
 ?depth=5            branch recursion depth (relative species scaling in procedural mode)
 ?leaves=28          leaves per tip cluster
 ?forest=0           hero only; disables the forest and capture system
-?variants=2         reusable variants in legacy mode; procedural default is 10
+?variants=2         reusable variants in legacy mode; procedural default is 14
 ?trees=14           individual near/mid-distance trees
 ?groves=18          grove instances
 ?horizon=1          far-grove count multiplier
@@ -196,11 +255,25 @@ textures, instance buffers, and shadow maps are additional. See
 ?spawnDensity=0.42  biome-modulated candidate probability
 ?spawnSpacing=9     global deterministic spawn-grid spacing in metres
 ?spawnClearing=15   tree-free radius around the hero/origin
+?randomRotations=0  fixed tree yaw by default; use 1 for deterministic random yaw
+?treeChunks=4       infinite tree-stream radius (cached prototype)
+?stoneChunks=4      infinite boulder-stream radius
+?stoneDensity=0.28  base boulder candidate probability
+?stoneSpacing=18    deterministic boulder-grid spacing in metres
+?stoneVariants=6    instanced boulder shapes / maximum draw calls
+?stoneDetail=6      boulder geometry subdivision level (0–6)
+?stoneTextureSize=128 procedural mineral texture resolution
 ?terrainChunks=4    streamed terrain radius in chunks (120 m chunks by default)
 ?terrainChunkSize=120  terrain chunk width/depth in metres
 ?terrainSegments=12 terrain grid subdivisions per chunk edge
 ?terrainAmplitude=32  procedural height amplitude in metres
 ?terrainScale=240   continental height-noise scale in metres
+?mountainHeight=48  additional ridged-mountain height; 0 keeps rolling hills only
+?mountainScale=720  mountain-range spacing in metres
+?mountainCoverage=0.52 mountain-range coverage threshold (0–1)
+?biome=auto         force a biome ID; auto uses climate classification
+?biomeScale=420     biome climate region scale
+?treeLine=12        altitude used by biome classification
 ?impostorOnly=1     strict capture-only trees; no runtime models or raw fallback
 ?impostorOnly=0     allow full-geometry handoff (legacy default is off)
 ?resolutionScale=0.75  runtime resolution multiplier (procedural default; legacy 1.0)
@@ -237,8 +310,9 @@ http://localhost:5173/?capture=128&views=12&pitch=30&shadowSize=2048
 
 | File | Purpose |
 |------|---------|
-| `src/terrain/` | Independent heightmaps, five biome palettes, grass/soil/stone composition, procedural textures, and chunk streaming. |
-| `src/tree/` | Ten biome variations, broadleaf/conifer generation parameters, deterministic spawn rules, and chunk streaming. |
+| `src/terrain/` | Independent heightmaps, seven customizable biome palettes, grass/soil/stone composition, procedural textures, and chunk streaming. |
+| `src/tree/` | Fourteen biome variations, dense pine foliage, deterministic spawn rules with optional yaw, and infinite chunk streaming. |
+| `src/stone/` | Seeded boulder geometry, procedural PBR mineral textures, biome/slope spawn rules, and instanced infinite chunk streaming. |
 | `src/player/` | One-draw-call instanced character and independent first/third-person controller. |
 | `src/textures.js` | Seeded RNG, tileable noise, and procedural bark, leaf, and legacy ground textures. |
 | `src/tree.js` | Recursive tapered branches, conifer whorls, palettes, and full-density leaf placement. |
@@ -265,12 +339,18 @@ http://localhost:5173/?capture=128&views=12&pitch=30&shadowSize=2048
 ### Module interfaces and dependency direction
 
 - **Terrain:** `getHeight(x, z)`, `getBiome(x, z)`, and `sampleSurface(x, z)` expose
-  height, normal, biome, material weights, and color. `update(position)` streams chunks.
-  It imports no tree or impostor code.
+  height, normal, biome, material weights, and color. `update(position)` streams chunks;
+  `setHeightOptions()` blends rolling hills with configurable ridged mountains.
+  It imports no tree, stone, or impostor code.
 - **Trees:** `TreeSpawnStream.update(position)` / `getPlacements()` consume only that
   surface interface. `createVariantParams(base, slot)` supplies stable variation assets.
   `Forest` accepts these through `placementProvider` and `variationFactory`; terrain does
-  not own placement or capture logic.
+  not own placement or capture logic. `randomRotations` defaults to `false` and can be
+  enabled per stream without changing deterministic positions or species.
+- **Stones:** `StoneField.update(position)` / `getPlacements()` consume the same
+  terrain surface interface as trees. `generateBoulder()` and
+  `createStoneTextures()` are deterministic and DOM-free; rendering uses shared
+  geometry/materials and at most six instanced draws.
 - **Impostors:** capture classes accept generic Three.js objects and bounds. `lod.js`,
   `memory.js`, `performance.js`, `impostors.js`, and `bakedImpostors.js` import neither
   terrain nor tree-generation modules. `forest.js` is the tree-side adapter/composition
@@ -396,8 +476,9 @@ bytes, configured limit, and specific quality settings to reduce.
 Legacy horizon density adds groves at their original world-space scale. Procedural mode
 instead streams deterministic terrain and global-grid tree candidates around the player;
 chunk reloads produce identical placements, biome rules select variation slots, and only
-active chunks retain geometry/instance data. Trees are generated to the configurable
-horizon rather than manually placed. Fog near/far/amount are independent of horizon radius;
+active chunks retain geometry/instance data. Trees and boulders stream to a configurable
+view radius around the camera, not a fixed world border; flying recentres both streams.
+Random tree yaw is off by default. Fog near/far/amount are independent of view radius;
 amount `0` disables fog.
 
 In the final minimum-preset grove test, baked groves and composed tree cards
@@ -424,28 +505,34 @@ npm run compare:transitions
 npm run validate:diagnostics
 npm run validate:procedural
 npm run validate:cached
+npm run validate:world
 ```
 
 The browser scripts use `CHROME_PATH` if Chrome is not at the documented default
 Windows location. `FOLIAGE_URL` overrides most test URLs; `FOLIAGE_BASE`
-overrides the cached prototype validator's origin. Metrics are written to
+overrides the cached/world validators' origins. Metrics are written to
 `benchmarks/`, final review images to `benchmarks/screenshots/`; older scripts
 also write intermediate images to `dist-stable/`. The cached validator prints
 its JSON result without writing benchmark artifacts.
 
 Recorded checks include:
 
-- Forty-nine deterministic terrain/biome, spawn-stream, variation, player, strict
+- Deterministic terrain/biome, spawn-stream, variation, player, strict
   capture-only, impostor batch/edge-coverage, LOD, leaf-density, diagnostics, WebGL-error,
   memory, focus-protection, and cached-card placement/reference/policy/resolution tests.
+- `validate:world` checks the all-visible/centre-POV/0° defaults, rotation lock,
+  dense pines, mountain height, procedural boulders, fade-target stability, duplicate
+  prevention, and deterministic tree/stone reloads after a 1 km flight and return.
 - Root/global menu plus cached-prototype browser validation: initial captures and
-  static cache hits, sticky single-type refreshes, all-visible zero-epsilon refreshes,
-  card animation, centre-FOV recapture, far downscaling, 1056px targets, optional
-  self-shadows, procedural terrain/player movement and jumping, button/slider focus
+  static cache hits, per-instance sticky refreshes with unchanged non-active and
+  previous-active targets/keys, distinct same-model sibling images, budgeted
+  all-visible queues, focused crossfades, card animation, centre-FOV recapture, far downscaling,
+  1056px targets, optional
+  self-shadows, one-capture sticky forced refreshes, procedural terrain/player movement and jumping, button/slider focus
   recovery, P/V/C/fly keys, and direct hero/procedural URLs pass without browser or
   shader errors.
 - `benchmarks/procedural-validation.json`: strict scene-graph/raw-mode assertions pass, all
-  ten variations and five biomes load without browser/shader errors, the character uses one
+  fourteen variations and seven biomes load without browser/shader errors, the character uses one
   renderable mesh, third→first-person movement works, and an 8192 MiB budget is accepted.
 - Same-view SwiftShader ABBA at 0.75× scale reduced **30 → 14 draw calls** and **181 → 29
   submitted cards**, with 152/181 trees culled; culling did not produce a consistent FPS

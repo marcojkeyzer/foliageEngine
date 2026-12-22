@@ -58,6 +58,34 @@ export const BIOMES = Object.freeze({
       stone: { roughness: 0.8, metalness: 0.01 },
     }),
   }),
+  mediterranean: Object.freeze({
+    id: 'mediterranean', name: 'Mediterranean scrub',
+    climate: { temperature: 0.66, moisture: 0.40 },
+    palette: Object.freeze({
+      grass: Object.freeze(['#77774d', '#92905b', '#aaa06a']),
+      soil: Object.freeze(['#76513d', '#96684b', '#b17e5b']),
+      stone: Object.freeze(['#777168', '#969087', '#b5aca0']),
+    }),
+    materials: Object.freeze({
+      grass: { roughness: 0.96, metalness: 0 },
+      soil: { roughness: 0.98, metalness: 0 },
+      stone: { roughness: 0.84, metalness: 0.01 },
+    }),
+  }),
+  wetland: Object.freeze({
+    id: 'wetland', name: 'Wetland forest',
+    climate: { temperature: 0.60, moisture: 0.98 },
+    palette: Object.freeze({
+      grass: Object.freeze(['#315c4a', '#47735a', '#64866a']),
+      soil: Object.freeze(['#353c32', '#4c5140', '#626250']),
+      stone: Object.freeze(['#4c5b5b', '#667575', '#819088']),
+    }),
+    materials: Object.freeze({
+      grass: { roughness: 0.98, metalness: 0 },
+      soil: { roughness: 1, metalness: 0 },
+      stone: { roughness: 0.88, metalness: 0 },
+    }),
+  }),
   alpine: Object.freeze({
     id: 'alpine', name: 'Alpine highlands',
     climate: { temperature: 0.32, moisture: 0.42, altitude: 0.85 },
@@ -83,6 +111,7 @@ function hexToRgb(hex) {
 }
 
 export function mixPalette(colors, t) {
+  if (!colors.length) return [0, 0, 0];
   if (colors.length === 1) return hexToRgb(colors[0]);
   const value = clamp01(t) * (colors.length - 1);
   const index = Math.min(colors.length - 2, Math.floor(value));
@@ -92,12 +121,44 @@ export function mixPalette(colors, t) {
   return a.map((channel, channelIndex) => channel + (b[channelIndex] - channel) * blend);
 }
 
+function mergeBiomeDefinitions(baseBiomes, overrides = {}) {
+  const biomes = { ...baseBiomes };
+  for (const [id, override] of Object.entries(overrides)) {
+    const base = biomes[id] || biomes.temperate || Object.values(biomes)[0];
+    if (!base) continue;
+    biomes[id] = {
+      ...base,
+      ...override,
+      id,
+      name: override.name || base.name || id,
+      climate: { ...base.climate, ...override.climate },
+      palette: {
+        grass: override.palette?.grass || base.palette?.grass || [],
+        soil: override.palette?.soil || base.palette?.soil || [],
+        stone: override.palette?.stone || base.palette?.stone || [],
+      },
+      materials: {
+        grass: { ...base.materials?.grass, ...override.materials?.grass },
+        soil: { ...base.materials?.soil, ...override.materials?.soil },
+        stone: { ...base.materials?.stone, ...override.materials?.stone },
+      },
+    };
+  }
+  return biomes;
+}
+
 export class BiomeField {
-  constructor({ seed = 1, heightfield = null, scale = 420, treeLine = 12 } = {}) {
+  constructor({
+    seed = 1, heightfield = null, scale = 420, treeLine = 12,
+    biomes = BIOMES, biomeOverrides = {}, forcedBiome = null,
+  } = {}) {
     this.seed = seed;
     this.heightfield = heightfield;
     this.scale = Math.max(1, scale);
     this.treeLine = treeLine;
+    this.biomes = mergeBiomeDefinitions(biomes, biomeOverrides);
+    this.biomeIds = Object.keys(this.biomes);
+    this.forcedBiome = forcedBiome && this.biomes[forcedBiome] ? forcedBiome : null;
   }
 
   climateAt(x, z, height = this.heightfield?.sampleHeight(x, z) ?? 0) {
@@ -118,7 +179,7 @@ export class BiomeField {
   scoresAt(x, z, height) {
     const climate = this.climateAt(x, z, height);
     const scores = {};
-    for (const biome of Object.values(BIOMES)) {
+    for (const biome of Object.values(this.biomes)) {
       const target = biome.climate;
       const temperatureDistance = climate.temperature - target.temperature;
       const moistureDistance = climate.moisture - target.moisture;
@@ -133,17 +194,26 @@ export class BiomeField {
     }
     // High, cold ground reliably becomes alpine instead of depending on a
     // single noise sample crossing an arbitrary threshold.
-    scores.alpine += Math.max(0, climate.altitude - 0.72) * 5;
+    if (scores.alpine !== undefined) {
+      scores.alpine += Math.max(0, climate.altitude - 0.72) * 5;
+    }
+    if (scores.desert !== undefined) {
+      // Preserve a genuine hot/arid lowland niche when mountain altitude
+      // cooling makes the raw climate distance favor temperate scrub.
+      scores.desert += Math.max(0, climate.temperature - 0.72) * 2
+        + Math.max(0, 0.32 - climate.moisture) * 1.5;
+    }
     return { climate, scores };
   }
 
   getBiome(x, z, height = this.heightfield?.sampleHeight(x, z) ?? 0) {
+    if (this.forcedBiome) return this.biomes[this.forcedBiome];
     const { scores } = this.scoresAt(x, z, height);
-    let selected = BIOME_IDS[0];
-    for (const id of BIOME_IDS) {
+    let selected = this.biomeIds[0];
+    for (const id of this.biomeIds) {
       if (scores[id] > scores[selected]) selected = id;
     }
-    return BIOMES[selected];
+    return this.biomes[selected];
   }
 
   sample(x, z, height) {

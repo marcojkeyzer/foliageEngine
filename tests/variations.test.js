@@ -24,6 +24,25 @@ test('variation params retain stable seeds and biome material palettes', () => {
   assert.equal(shallow.maxDepth, 3);
 });
 
+test('pine-specific foliage density produces a fuller canopy', () => {
+  const params = createVariantParams({
+    seed: 11, maxDepth: 3, leavesPerTip: 20, trunkLength: 3,
+  }, 3);
+  assert.equal(params.variationId, 'boreal-pine');
+  assert.ok(params.foliageDensity > 1);
+  const sparse = generateTree({ ...params, foliageDensity: 1 });
+  const dense = generateTree(params);
+  try {
+    assert.ok(dense.leaves.length > sparse.leaves.length * 1.4);
+    assert.ok(dense.leaves.every((leaf) => leaf.color?.isColor));
+    const spruce = createVariantParams({ seed: 11, maxDepth: 3, leavesPerTip: 5 }, 2);
+    assert.equal(spruce.foliageDensity, undefined);
+  } finally {
+    sparse.branchGeometry.dispose();
+    dense.branchGeometry.dispose();
+  }
+});
+
 test('conifer variations generate full branch and leaf geometry without thinning', () => {
   const params = {
     ...createVariantParams({ seed: 11, maxDepth: 3, leavesPerTip: 5 }, 2),

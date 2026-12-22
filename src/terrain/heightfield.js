@@ -40,6 +40,40 @@ export function fbm2(x, y, {
   return normalizer > 0 ? value / normalizer : 0;
 }
 
+function smooth01(value) {
+  const t = clamp01(value);
+  return t * t * (3 - 2 * t);
+}
+
+/** Ridged ranges are added to, rather than substituted for, rolling hills. */
+export function sampleMountainHeight(x, z, {
+  seed = 1,
+  mountainHeight = 48,
+  mountainScale = 720,
+  mountainCoverage = 0.52,
+} = {}) {
+  if (mountainHeight <= 0) return 0;
+  const safeScale = Math.max(1, mountainScale);
+  const range = fbm2(x / safeScale, z / safeScale, {
+    seed: seed + 15485863, octaves: 4, persistence: 0.55, lacunarity: 2.03,
+  });
+  const coverage = clamp01(mountainCoverage);
+  const mask = smooth01((range - (coverage - 0.14)) / 0.28);
+  if (mask <= 0) return 0;
+  const ridgeNoise = fbm2(
+    x / (safeScale * 0.19), z / (safeScale * 0.19),
+    { seed: seed + 32452843, octaves: 5, persistence: 0.52, lacunarity: 2.07 },
+  );
+  const ridge = clamp01(1 - Math.abs(2 * ridgeNoise - 1));
+  const erosion = fbm2(
+    x / (safeScale * 0.055), z / (safeScale * 0.055),
+    { seed: seed + 49979687, octaves: 3, persistence: 0.58, lacunarity: 2.11 },
+  );
+  const profile = Math.pow(ridge, 2.4);
+  return mountainHeight * mask * (0.18 + 0.82 * profile)
+    * (0.82 + (erosion - 0.5) * 0.36);
+}
+
 export function generateHeightmap({
   width = 257,
   height = width,
@@ -51,6 +85,9 @@ export function generateHeightmap({
   octaves = 5,
   persistence = 0.5,
   lacunarity = 2,
+  mountainHeight = 48,
+  mountainScale = 720,
+  mountainCoverage = 0.52,
 } = {}) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2) {
     throw new RangeError('Heightmap width and height must be integers of at least 2.');
@@ -62,6 +99,7 @@ export function generateHeightmap({
       const worldZ = (z / (height - 1) - 0.5) * worldSize;
       data[z * width + x] = sampleProceduralHeight(worldX, worldZ, {
         seed, amplitude, baseHeight, scale, octaves, persistence, lacunarity,
+        mountainHeight, mountainScale, mountainCoverage,
       });
     }
   }
@@ -80,6 +118,9 @@ export function sampleProceduralHeight(x, z, {
   octaves = 5,
   persistence = 0.5,
   lacunarity = 2,
+  mountainHeight = 48,
+  mountainScale = 720,
+  mountainCoverage = 0.52,
 } = {}) {
   const safeScale = Math.max(1, scale);
   const continental = fbm2(x / safeScale, z / safeScale, {
@@ -92,9 +133,12 @@ export function sampleProceduralHeight(x, z, {
     x / (safeScale * 0.47), z / (safeScale * 0.47),
     { seed: seed + 104729, octaves: 3, persistence: 0.5, lacunarity: 2 },
   ) - 1);
-  return baseHeight + amplitude * (
+  const rollingHills = baseHeight + amplitude * (
     (continental - 0.48) * 1.25 + (detail - 0.5) * 0.16 + (ridge - 0.5) * 0.12
   );
+  return rollingHills + sampleMountainHeight(x, z, {
+    seed, mountainHeight, mountainScale, mountainCoverage,
+  });
 }
 
 export class Heightfield {

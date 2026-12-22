@@ -1,9 +1,10 @@
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { BIOME_IDS } from '../src/terrain/biomes.js';
 
 const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const url = process.env.FOLIAGE_URL
-  || 'http://localhost:4184/?world=procedural&impostorOnly=1&player=1&playerMode=third&variants=10&capture=64&views=4&pitch=45&compression=off&captureSelfShadows=0&spawnDensity=0.08&terrainChunks=2&horizonRadius=192&shadowSize=512&resolutionScale=0.75&anisotropy=2';
+  || 'http://localhost:4184/?world=procedural&impostorOnly=1&player=1&playerMode=third&variants=14&capture=64&views=4&pitch=45&compression=off&captureSelfShadows=0&spawnDensity=0.08&terrainChunks=2&horizonRadius=192&shadowSize=512&resolutionScale=0.75&anisotropy=2';
 const browser = await puppeteer.launch({
   executablePath: chrome,
   headless: true,
@@ -86,6 +87,12 @@ try {
       terrainChunks: app.terrain?.chunks.size || 0,
       treeChunks: app.spawnStream?.chunks.size || 0,
       placements: app.spawnStream?.getPlacements().length || 0,
+      randomRotations: app.spawnStream?.rules.randomRotations,
+      nonZeroYaw: app.spawnStream?.getPlacements().filter((placement) => placement.yaw !== 0).length || 0,
+      mountainHeight: app.terrain?.heightfield.options.mountainHeight || 0,
+      stones: app.stoneStream?.getStats() || null,
+      pineLeaves: app.forest.variants.find((variant) => variant.params.variationId === 'boreal-pine')?.leafCount || 0,
+      spruceLeaves: app.forest.variants.find((variant) => variant.params.variationId === 'boreal-spruce')?.leafCount || 0,
       variants: app.forest.variants.map((variant) => variant.params.variationId),
       biomes: [...new Set(app.spawnStream?.getPlacements().map((placement) => placement.biome) || [])],
       player: app.playerController.getState(),
@@ -172,8 +179,14 @@ try {
   };
   result.pass = !initial.captureError && errors.length === 0
     && initial.proceduralWorld && initial.terrainChunks > 0 && initial.treeChunks > 0
-    && initial.placements > 0 && initial.variants.length === 10
-    && initial.biomes.length === 5
+    && initial.placements > 0 && initial.variants.length === 14
+    && initial.randomRotations === false && initial.nonZeroYaw === 0
+    && initial.mountainHeight > 0 && initial.stones?.boulders > 0
+    && initial.pineLeaves > initial.spruceLeaves
+    // A small validation horizon need not intersect every climate region;
+    // terrain tests cover all seven biomes across the wider world.
+    && initial.biomes.length >= 5
+    && initial.biomes.every((id) => BIOME_IDS.includes(id))
     && initial.captureOnly && !initial.heroInScene && initial.fullPoolClones === 0
     && initial.rawRejected && initial.runtimeFullTrees === 0
     && initial.runtimeFullLeafInstances === 0 && initial.characterRenderableMeshes === 1

@@ -16,8 +16,9 @@ import {
 } from './memory.js';
 import { detectCompressionSupport } from './textureCompression.js';
 import { formatCaptureError } from './captureDiagnostics.js';
-import { TerrainModule } from './terrain/index.js';
-import { TreeSpawnStream, createVariantParams } from './tree/index.js';
+import { TerrainModule, BIOME_IDS } from './terrain/index.js';
+import { TreeSpawnStream, TREE_VARIATIONS, createVariantParams } from './tree/index.js';
+import { StoneField } from './stone/index.js';
 import { PlayerController } from './player/index.js';
 import { installGlobalMenu, installSceneFocus } from './uiControls.js';
 
@@ -94,7 +95,7 @@ controls.target.set(0, 5, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 2.5;
-controls.maxDistance = 60;
+controls.maxDistance = proceduralWorld ? Infinity : 60;
 controls.minPolarAngle = 0;
 controls.maxPolarAngle = Math.PI;
 const flyControls = new FlyControls(camera, controls, { speed: 14 });
@@ -211,6 +212,15 @@ const terrain = proceduralWorld ? new TerrainModule({
     amplitude: queryFloat('terrainAmplitude', 32),
     scale: queryFloat('terrainScale', 240),
     baseHeight: queryFloat('terrainBaseHeight', 0),
+    mountainHeight: queryFloat('mountainHeight', 48),
+    mountainScale: queryFloat('mountainScale', 720),
+    mountainCoverage: queryFloat('mountainCoverage', 0.52),
+  },
+  biomeOptions: {
+    scale: queryFloat('biomeScale', 420),
+    treeLine: queryFloat('treeLine', 12),
+    forcedBiome: query.get('biome') && query.get('biome') !== 'auto'
+      && BIOME_IDS.includes(query.get('biome')) ? query.get('biome') : null,
   },
 }) : null;
 terrain?.update(camera.position, true);
@@ -262,7 +272,7 @@ function treeParamsForVariant(index) {
 
 const forestSettings = {
   enabled: forestEnabled,
-  variants: queryNumber('variants', proceduralWorld ? 10 : 2),
+  variants: queryNumber('variants', proceduralWorld ? TREE_VARIATIONS.length : 2),
   trees: queryNumber('trees', 14),
   groves: queryNumber('groves', 18),
   horizonDensity: query.get('horizon') !== null ? Number.parseFloat(query.get('horizon')) : 1,
@@ -302,6 +312,7 @@ const forestSettings = {
 
 const spawnSettings = {
   density: queryFloat('spawnDensity', 0.42),
+  randomRotations: query.get('randomRotations') === '1',
   spacing: queryFloat('spawnSpacing', 9),
   viewDistance: THREE.MathUtils.clamp(
     Math.ceil(forestSettings.horizonRadius / 96), 2, 12
@@ -310,15 +321,38 @@ const spawnSettings = {
 const spawnStream = proceduralWorld ? new TreeSpawnStream({
   terrain,
   seed: params.seed,
+  variantCount: forestSettings.variants,
   rules: {
     chunkSize: 96,
     viewDistance: spawnSettings.viewDistance,
     spacing: spawnSettings.spacing,
     baseProbability: spawnSettings.density,
+    randomRotations: spawnSettings.randomRotations,
     clearingRadius: queryFloat('spawnClearing', 15),
   },
 }) : null;
 spawnStream?.update(camera.position, true);
+const stoneSettings = {
+  density: queryFloat('stoneDensity', 0.28),
+  spacing: queryFloat('stoneSpacing', 18),
+  viewDistance: spawnSettings.viewDistance,
+};
+const stoneStream = proceduralWorld ? new StoneField({
+  scene,
+  terrain,
+  seed: params.seed,
+  variantCount: queryNumber('stoneVariants', 6),
+  detail: queryNumber('stoneDetail', 6),
+  textureSize: queryNumber('stoneTextureSize', 128),
+  rules: {
+    chunkSize: 96,
+    viewDistance: stoneSettings.viewDistance,
+    spacing: stoneSettings.spacing,
+    baseProbability: stoneSettings.density,
+    clearingRadius: queryFloat('stoneClearing', 6),
+  },
+}) : null;
+stoneStream?.update(camera.position, true);
 let worldSeed = params.seed;
 function syncWorldSeed() {
   if (!proceduralWorld || worldSeed === params.seed) return;
@@ -326,6 +360,8 @@ function syncWorldSeed() {
   terrain.setSeed(worldSeed);
   spawnStream.setSeed(worldSeed);
   spawnStream.update(camera.position, true);
+  stoneStream?.setSeed(worldSeed);
+  stoneStream?.update(camera.position, true);
 }
 
 function updateFog() {
@@ -381,7 +417,9 @@ function frameTree(box) {
   camera.far = Math.max(1000, dist * 30);
   camera.updateProjectionMatrix();
   controls.minDistance = dist * 0.25;
-  controls.maxDistance = forestEnabled ? Math.max(dist * 6, 220) : dist * 4;
+  controls.maxDistance = proceduralWorld
+    ? Infinity
+    : (forestEnabled ? Math.max(dist * 6, 220) : dist * 4);
   controls.update();
 }
 
@@ -775,6 +813,61 @@ playerFolder.add(environment, 'biome').name('current biome').listen();
 if (terrain) {
   playerFolder.add(terrain, 'viewDistance', 2, 12, 1).name('terrain chunk radius')
     .onFinishChange((distance) => terrain.setViewDistance(distance));
+  const biomeScaleControl = { value: terrain.biomeOptions.scale };
+  const biomeTreeLineControl = { value: terrain.biomeOptions.treeLine };
+  const biomeModeControl = { value: terrain.biomeOptions.forcedBiome || 'auto' };
+  const applyBiomeOptions = (options) => {
+    terrain.setBiomeOptions(options);
+    terrain.update(camera.position, true);
+    spawnStream?.setRules({});
+    stoneStream?.setRules({});
+    requestPlacements();
+  };
+  playerFolder.add(biomeScaleControl, 'value', 40, 1200, 10)
+    .name('biome region scale').onFinishChange((value) => applyBiomeOptions({ scale: value }));
+  playerFolder.add(biomeTreeLineControl, 'value', 1, 80, 1)
+    .name('biome tree line').onFinishChange((value) => applyBiomeOptions({ treeLine: value }));
+  playerFolder.add(biomeModeControl, 'value', {
+    Automatic: 'auto',
+    ...Object.fromEntries(BIOME_IDS.map((id) => [id, id])),
+  }).name('forced biome').onFinishChange((value) => {
+    applyBiomeOptions({ forcedBiome: value === 'auto' ? null : value });
+  });
+  const mountainControls = {
+    height: terrain.heightfield.options.mountainHeight ?? 48,
+    scale: terrain.heightfield.options.mountainScale ?? 720,
+    coverage: terrain.heightfield.options.mountainCoverage ?? 0.52,
+  };
+  const applyMountainOptions = (options) => {
+    terrain.setHeightOptions(options);
+    terrain.update(camera.position, true);
+    spawnStream?.setRules({});
+    stoneStream?.setRules({});
+    requestPlacements();
+  };
+  playerFolder.add(mountainControls, 'height', 0, 180, 1)
+    .name('mountain height m').onFinishChange((value) => applyMountainOptions({ mountainHeight: value }));
+  playerFolder.add(mountainControls, 'scale', 80, 2400, 20)
+    .name('mountain range scale').onFinishChange((value) => applyMountainOptions({ mountainScale: value }));
+  playerFolder.add(mountainControls, 'coverage', 0, 1, 0.01)
+    .name('mountain coverage').onFinishChange((value) => applyMountainOptions({ mountainCoverage: value }));
+}
+if (stoneStream) {
+  playerFolder.add(stoneSettings, 'density', 0, 1.5, 0.02)
+    .name('stone probability').onFinishChange((value) => {
+      stoneStream.setRules({ baseProbability: value });
+      stoneStream.update(camera.position, true);
+    });
+  playerFolder.add(stoneSettings, 'spacing', 6, 40, 1)
+    .name('stone spacing m').onFinishChange((value) => {
+      stoneStream.setRules({ spacing: value });
+      stoneStream.update(camera.position, true);
+    });
+  playerFolder.add(stoneSettings, 'viewDistance', 0, 12, 1)
+    .name('stone chunk radius').onFinishChange((value) => {
+      stoneStream.setRules({ viewDistance: value });
+      stoneStream.update(camera.position, true);
+    });
 }
 if (spawnStream) {
   playerFolder.add(spawnSettings, 'density', 0, 1.5, 0.02).name('spawn probability')
@@ -790,6 +883,11 @@ if (spawnStream) {
   playerFolder.add(spawnSettings, 'viewDistance', 2, 12, 1).name('tree chunk radius')
     .onFinishChange((viewDistance) => {
       spawnStream.setRules({ viewDistance });
+      requestPlacements();
+    });
+  playerFolder.add(spawnSettings, 'randomRotations')
+    .name('random tree rotations · off = stable').onFinishChange((value) => {
+      spawnStream.setRules({ randomRotations: value });
       requestPlacements();
     });
 }
@@ -1375,6 +1473,7 @@ renderer.setAnimationLoop(() => {
     controls.update();
   }
   terrain?.update(camera.position);
+  stoneStream?.update(camera.position);
   syncSpawnStream();
   skyDome.position.copy(camera.position);
   updateForestShadowFrustum();
@@ -1402,6 +1501,7 @@ window.__foliage = {
   captureStore: { readCapturePixels, readForestPackage },
   scene, camera, renderer, params, controls, windUniforms, forest, forestSettings,
   environment, updateSun, frameOverlap, terrain, spawnStream, spawnSettings,
+  stoneStream, stoneSettings,
   playerController, setPlayerEnabled, treeParamsForVariant, proceduralWorld,
   performanceMonitor, performanceState, runBenchmark, flyControls, lookControls,
   exportForest, importForest, getMemorySnapshot,
@@ -1425,6 +1525,7 @@ window.__foliage = {
     captureError: forest.captureStats.lastError,
     captureFallbacks: [...forest.captureStats.fallbacks],
     memory: getMemorySnapshot(),
+    stones: stoneStream?.getStats() || null,
     ...forest.stats,
   }),
 };
